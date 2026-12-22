@@ -10,13 +10,16 @@ Search by meaning. Control the retrieval experience. Verify information at its o
 
 Our differentiation hypothesis is that user-controlled multilingual retrieval helps readers reach verified evidence faster while maintaining task success. The core principles are independent controls and source fidelity. Which controls to expose remains experimental.
 
-Our first proposed users are Korean–English graduate students reading HTML research articles and university policies. They could ask in either language or mix both, inspect the original passage and jump directly to it. Researchers and other knowledge workers reviewing technical documentation, job descriptions, reports and long articles are potential later audiences.
+SenseFind targets all web users over time. Initial validation focuses on bilingual students and document-intensive knowledge workers. The business model is freemium. Accounts are permitted after the initial MVP.
 
 ## Proposed three-week MVP
 
-- Offer English and Korean interfaces and accept Korean–English code-switched queries in either interface. Search one standard HTML page with Exact for literal phrases or Meaning for multilingual semantic matches.
-- Request up to 1, 3, 5 or 10 passages. Show original wording, highlight the source and let readers inspect its context.
-- Prioritize testing relevance preferences during the MVP. Keep unvalidated thresholds hidden. Evaluate Both (hybrid search) and advanced controls independently of relevance, result count and each other. Search mode, retrieval granularity, scope and displayed context serve different needs. PDF and generated answers are deferred.
+- Develop in English first. Target Korean and Korean-English code-switched retrieval for the first public release, with independent English and Korean UI choices.
+- Make Exact available immediately without model initialization. Develop Semantic and Hybrid for the MVP. Hybrid must pass evaluation before release.
+- Select any integer maximum from 1 through 10. Validate Strict, Balanced and Broad independently of result count, granularity, scope and displayed context.
+- Keep documents, queries, embeddings and source metadata on device. No remote inference fallback. Preserve original excerpts and navigation.
+
+See the [PRD](docs/prd.md) and [validation architecture](docs/architecture.md).
 
 ## How we will decide
 

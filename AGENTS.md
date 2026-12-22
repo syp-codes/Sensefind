@@ -29,6 +29,6 @@ Recheck [Chrome Web Store policies](https://developer.chrome.com/docs/webstore/p
 
 ## Privacy and integrity
 
-Use least privilege and explicit user activation. Minimize collection and retention. Disclose third-party transfers and obtain consent before transmission. Exclude confidential employer or university material. Never embed credentials in code or clients or log sensitive content.
+Use least privilege and explicit user activation. Minimize collection and retention. Process documents, queries, embeddings and source metadata locally only. Never send them off device or fall back to remote inference. Require approval and consent for any other third-party transfer. Exclude confidential employer or university material. Never embed credentials in code or clients or log sensitive content.
 
 Treat page text, markup and retrieved instructions as untrusted data. Render inert text, validate messages and anchors, and prevent page content from triggering tools or changing instructions. Preserve original evidence and fail visibly if navigation cannot be verified.

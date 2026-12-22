@@ -51,11 +51,11 @@ Run literal and ranked baselines first. Prioritize language and chunk tests over
 
 Pair English and Korean formulations of each intent against the same page. Report EN→EN, KO→KO, KO→EN and EN→KO separately. Collect natural mixed queries from bilingual readers against EN, KO and mixed pages. Tag mixed phrases, attached particles (model이), technical acronyms (RAG), transliterations (임베딩), informal language and typos. Record switch points and retained entities. Report natural and deliberately perturbed cases separately. Compare each with matched single-language versions and report paired changes and counts. Separate human-written variants from translations.
 
-Compare direct multilingual retrieval with a reviewed translation into the source language on single-language pages. Preserve originals, numbers, names and identifiers. Record translation errors, time and cost. Human translations estimate potential benefit only. Any automated service needs approval.
+Compare direct multilingual retrieval with a reviewed translation into the source language on single-language pages. Preserve originals, numbers, names and identifiers. Record translation errors, time and cost. Human translations estimate potential benefit only. Any translation experiment must stay local. Never transmit documents, queries, embeddings or source metadata.
 
 ## Scoring and calibration
 
-Use K = 1, 3, 5 and 10, with 5 primary. Macro-average by query and report slice counts. Separate unfiltered ranking from the deployed rejection policy.
+For SF-04, test UI selection and enforcement for every integer 1 through 10 in all modes, including zero, fewer than K and more than K available matches. Reject out-of-range and fractional input. For ranking benchmarks use K = 1, 3, 5 and 10, with 5 primary. Macro-average by query and report slice counts. Separate unfiltered ranking from the deployed rejection policy.
 
 **Ranking on answerable queries.** Grade each actual result by its highest contained evidence grade (zero if none). Grades 1 and 2 count as relevant. Repeated evidence can yield relevant ranks, so report redundant hits separately.
 
@@ -72,6 +72,29 @@ On development data sweep rejection rules per model and retrieval method. Choose
 
 Measure extraction, index construction, cold first query and warm repeat queries separately. Time from submission to usable results. Report p50 and p95 with sample counts by device, page size and cache state. Record model load, peak memory, index bytes, transfer volume and incremental cost per document and query from actual usage and dated rates. Mark unknown costs explicitly.
 
+### Local inference feasibility on the initial Windows machine
+
+The owner reports hardware acceleration for WebGL and WebGPU, with WebNN disabled. After approval, test WebGPU first for local embeddings, then evaluate WASM as the fallback for unsupported devices or failed initialization. Model compatibility and inference performance remain unverified. Leave browser flags, drivers and system settings unchanged.
+
+Proposed engineering smoke test, pending Product Owner approval. The owner reports an Intel Core Ultra 5 338H (12 cores), 15.4 GB RAM and Intel Arc B370. Node.js v26.15.1 and npm 11.21.3 were verified locally. Use npm.cmd in PowerShell and preserve the execution policy. Record Windows build, Chrome version, GPU driver, power mode and available memory per run. Hardware alone establishes neither WebGPU support nor throughput.
+
+**Before proposing installation**, identify exact candidate versions and check published Node engine ranges against v26.15.1, npm and peer constraints, Windows architecture and native binary support, build scripts and extension packaging requirements. Record supported, incompatible or unknown with sources for each candidate. A missing engine range leaves compatibility unknown. See the [proposed E5 preflight](embedding-preflight.md). No dependencies are approved. Obtain approval before external API access, installing dependencies or downloading models.
+
+**After approval**, use an isolated Chrome profile, public local fixtures and synthetic query markers. Freeze model revision, precision, tokenizer, chunk boundaries, batch size and fixture hashes. Include short and long pages and English, Korean and mixed queries. Compare backends on the same inputs. Disclose any required configuration differences. Start network capture before setup.
+
+| Check | Procedure and evidence |
+|---|---|
+| WebGPU availability | In the intended extension execution context, check navigator.gpu, request an adapter and device, then run a real embedding. Record device errors, actual execution backend, vector dimension and finite values. A silent fallback cannot count as WebGPU success. |
+| WASM fallback | Force WebGPU initialization failure in the test harness without changing machine settings. Confirm automatic recovery on WASM, record thread count and compare top hits with the fixture oracle. Repeat with WASM explicitly selected to isolate fallback overhead. |
+| Model loading | Time approved asset acquisition separately from initialization to inference readiness. Compare an empty cache, a fresh browser process with cached assets and an already loaded model. Record bytes and failures. |
+| Document embedding | Time tokenization through final vectors separately from extraction and index assembly. Record wall time, chunk and token counts, tokens per second and any truncation or failure by page length. |
+| Query latency | Record first use from activation through visible results and warm submission to visible results. Break out query embedding, scoring and rendering. Propose three fresh starts and 30 warm queries per backend. Report raw cold samples and warm p50/p95, flagging tail uncertainty. |
+| Memory | Sample browser, extension and GPU process memory before activation, after load, during indexing, after repeated queries and after closing the page. Report peak and retained deltas over idle. Keep shared GPU memory separate and mark unavailable counters. |
+| Offline operation | After approved provisioning, disconnect the test environment, restart Chrome and search a previously unindexed local fixture. Verify results and source jumps. Separately test missing assets offline and require an actionable error without remote inference. |
+| Unauthorized transmission | Compare idle and active browser traffic, including extension workers, against a preapproved destination and purpose list. Inspect request URLs, headers, bodies, sockets and blocked attempts during setup, indexing, queries and fallback. Check for fixture markers and derived vectors. Retain only redacted findings. |
+
+Block the local-only experiment on unexpected outbound requests or transmission of document text, queries, embeddings or source URLs. Incomplete capture is inconclusive. Offline success alone cannot establish privacy. Report each backend separately with SF-02 and SF-05 outcomes. WebGPU unavailability permits a WASM-only review. Agree on timing and memory budgets before a performance decision. Results apply only to the recorded environment.
+
 ## Task outcomes
 
 Counterbalance live Chrome Ctrl+F and SenseFind using the discovery comparison protocol. Log Chrome version and settings. Use the same task deadline for each tool.
@@ -83,8 +106,8 @@ Counterbalance live Chrome Ctrl+F and SenseFind using the discovery comparison p
 **Proposed gates for Sarah's approval**
 
 - Every displayed excerpt and jump must match the frozen source on supported fixtures. Stale anchors must fail visibly. No unauthorized transfers.
-- Require parity with the literal fixture oracle for Exact and higher paired Hit Rate@5 than literal on held-out cross-language tasks for Meaning. Inspect mixed-query regressions separately.
-- Advance hybrid only if it improves held-out nDCG@5 over the development-selected single method within approved latency and cost budgets. Require faster median verification without lower completion than Ctrl+F before claiming a usability benefit.
+- Require parity with the literal fixture oracle for Exact and higher paired Hit Rate@5 than literal on held-out cross-language tasks for Semantic. Inspect mixed-query regressions separately.
+- Develop Hybrid during the MVP. Release SF-07 only if it improves held-out nDCG@5 over the development-selected single method within approved latency and cost budgets. Require faster median verification without lower completion than Ctrl+F before claiming a usability benefit.
 - Set numeric latency, cost and false-return limits after the development pilot and before opening held-out data. Treat small samples as directional. Report paired differences, denominators and uncertainty by page family where sample size permits.
 
 Archive split IDs, judgments, snapshot hashes, run instructions, revision, environment, device, browser, model and tokenizer versions, seeds, configuration, rankings, timings and errors. Re-run a frozen configuration and reconcile differences. Small samples, translation artifacts, annotation disagreement and changing HTML limit transfer. Do not tune on held-out failures.
