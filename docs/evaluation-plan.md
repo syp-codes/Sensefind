@@ -1,6 +1,6 @@
 # Evaluation plan
 
-**Proposed protocol. No measurements yet.** The primary question is whether a reader can locate and verify evidence on one page. Ranking quality, ability to abstain and time to verify are separate outcomes.
+**Proposed protocol.** [EXP-01](embedding-preflight.md#exp-01-observations-on-2026-12-23) covers local inference only. The primary question is whether a reader can locate and verify evidence on one page. Ranking quality, ability to abstain and time to verify are separate outcomes.
 
 ## Benchmark phases and judgments
 
@@ -76,7 +76,7 @@ Measure extraction, index construction, cold first query and warm repeat queries
 
 The owner reports hardware acceleration for WebGL and WebGPU, with WebNN disabled. After approval, test WebGPU first for local embeddings, then evaluate WASM as the fallback for unsupported devices or failed initialization. Model compatibility and inference performance remain unverified. Leave browser flags, drivers and system settings unchanged.
 
-Proposed engineering smoke test, pending Product Owner approval. The owner reports an Intel Core Ultra 5 338H (12 cores), 15.4 GB RAM and Intel Arc B370. Node.js v26.15.1 and npm 11.21.3 were verified locally. Use npm.cmd in PowerShell and preserve the execution policy. Record Windows build, Chrome version, GPU driver, power mode and available memory per run. Hardware alone establishes neither WebGPU support nor throughput.
+EXP-01 received limited approval for E5-small FP32 and browser assets. The owner reports an Intel Core Ultra 5 338H (12 cores), 15.4 GB RAM and Intel Arc B370. Node.js v26.15.1 and npm 11.21.3 were verified locally. Use npm.cmd in PowerShell and preserve the execution policy. Record Windows build, Chrome version, GPU driver, power mode and available memory per run. Hardware alone establishes neither WebGPU support nor throughput.
 
 **Before proposing installation**, identify exact candidate versions and check published Node engine ranges against v26.15.1, npm and peer constraints, Windows architecture and native binary support, build scripts and extension packaging requirements. Record supported, incompatible or unknown with sources for each candidate. A missing engine range leaves compatibility unknown. See the [proposed E5 preflight](embedding-preflight.md). No dependencies are approved. Obtain approval before external API access, installing dependencies or downloading models.
 

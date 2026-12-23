@@ -1,8 +1,41 @@
 # Local embedding experiment approval request
 
-2026-12-22 · Documentation only · No installation, acquisition or execution approved
+2026-12-23 · EXP-01 conditionally approved. The original plan below is retained for comparison. Use the [actual harness](../experiments/e5/run.mjs) and [pinned inventory](../experiments/e5/assets.mjs) instead of the historical download commands.
 
-## Decision and boundary
+### Execution amendment
+
+The [official E5 repository](https://huggingface.co/intfloat/multilingual-e5-small/tree/614241f622f53c4eeff9890bdc4f31cfecc418b3) declares MIT. The proposed Xenova export lacked a license field. Use the upstream FP32 ONNX graph and tokenizer together. The six files total 509,820,160 bytes before retries. Verify the two large model assets by Hugging Face LFS SHA-256 and both configs by Git blob IDs. [UNPKG](https://unpkg.com/@huggingface/transformers@3.7.2/dist/?meta) and [jsDelivr](https://data.jsdelivr.com/v1/package/npm/@huggingface/transformers@3.7.2/flat) agree on the two runtime SHA-256 values. The [npm manifest](https://registry.npmjs.org/@huggingface%2ftransformers/3.7.2) confirms the exact ORT Web dependency below. Registry licenses are Apache-2.0 for Transformers.js and MIT for ORT Web and Jinja 0.5.1. No Node runtime bindings are required. Recheck all bundled notices before redistribution.
+
+Run from the repository root with Node 26.15.1. Acquisition and execution are separate. Never add the ignored assets, partial transfers or isolated profile to Git.
+
+```powershell
+node experiments/e5/assets.mjs --fetch
+node experiments/e5/run.mjs
+```
+
+The harness uses a temporary loopback origin and a dedicated Chrome profile to avoid changing browser settings. Only aggregate scores, timing, diagnostic and ranking information return to the local runner. Inputs are synthetic worker constants. Worker restarts do not measure browser cold starts. MV3 loading, full offline restart, traffic capture and source navigation require separate validation.
+
+### EXP-01 observations on 2026-12-23
+
+Chrome 159.0.8154.112 on the initial Windows machine. Alternating fresh dedicated workers, batch one, FP32, one WASM thread. Milliseconds except for the last column. Load includes import and pipeline setup. Passage time includes the first inference. Queries include embedding and three dot products.
+
+| Backend | Load | Three short passages | First query | Ten subsequent queries in order | Sampled new Chrome working sets (MiB) |
+|---|---:|---:|---:|---|---:|
+| GPU 1 | 4711.7 | 2651.2 | 71 | 31.9,25.2,24.8,18.2,31.5,24.2,24.7,24.5,23.6,24.9 | 4400 |
+| WASM 1 | 3608.7 | 161.7 | 30.2 | 29.5,22.8,29.1,30.1,30.5,29.8,32.6,29,24.1,26.8 | 3122 |
+| GPU 2 | 4084.1 | 814.8 | 23.4 | 17.6,21.8,15.7,15.3,16.5,15.7,186.1,13.6,14.5,38.9 | 4422 |
+| WASM 2 | 3626 | 149.2 | 24.1 | 27.5,25.6,24.9,32,24,20.2,23.3,27.6,18.3,21.9 | 2560 |
+| GPU 3 | 3637 | 453.5 | 16.3 | 40.4,81.1,667.3,343.6,24,32.7,64.9,169.3,27.8,23.8 | 4188 |
+| WASM 3 | No completion after graph request before server expiry | — | — | Excluded from timings | — |
+| WASM retry in fresh profile | 10696.4 | 257.1 | 48.3 | 42.7,51,46.1,51.3,71.1,58.5,54.1,80,71.1,55.4 | 2721 |
+
+Nearest-rank warm p50/p95 across 30 successful samples each were 24.7/343.6 ms for WebGPU and 29.5/71.1 ms for WASM including the retry. The uncontrolled profile change, failed run and small sample limit comparison. Memory sums new Chrome process working sets sampled approximately every 700 ms. Shared memory can be counted twice and unrelated Chrome processes may contribute. No dedicated GPU memory estimate.
+
+All completed runs produced finite normalized 384-vectors. Three language variants of one intent ranked the correct synthetic passage first each time. This only exercises SF-02. GPUQueue.submit recorded 440 query submissions per WebGPU worker and zero on WASM. Mixed CPU execution remains possible. Simulated missing adapter selected WASM and returned the correct top passage (9378.4 ms load, 274.9 ms passages, 46.5 ms query). Device loss was not tested.
+
+The first graph transfer ended early. Range retries passed full-file integrity verification. Initial harness runs missed the worker start message and then requested a missing MJS loader. The corrected harness posts the mode and overrides only the WASM binary URL. No extra loader was downloaded. Completed runs logged zero blocked worker fetches. The local-only CSP and fetch guard do not replace independent network capture. Offline and privacy gates remain open. Repeat with equal profile lifetimes and diagnose the stalled load before choosing a default.
+
+## Original proposal (superseded for EXP-01)
 
 Can one pinned E5 graph produce usable local embeddings in a Chrome worker on both WebGPU and WASM? Test SF-02 feasibility before developing the full extension. Use a disposable unpacked MV3 test page with one dedicated worker, no page access, accounts, analytics, service worker or host permissions. Keep Exact independent in the later product. This test cannot establish SF-01 startup, SF-05 navigation, Hybrid quality or release readiness.
 

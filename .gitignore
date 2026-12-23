@@ -1,0 +1,5 @@
+# EXP-01 local runtime, model weights and raw measurements
+/experiments/e5/vendor/
+/experiments/e5/models/
+/experiments/e5-results/
+/experiments/e5-profile/
