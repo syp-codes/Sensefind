@@ -17,8 +17,10 @@ const passages=['The researchers enrolled 42 participants in the trial.',
   'The museum is closed on Mondays.','The train leaves at noon.']
 const queries=['How many people took part in the study?', '연구 참여 인원은 몇 명인가요?', '이 study의 sample size는?']
 const dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0)
-onmessage=async ({data:mode})=>{
-  const r={mode}
+onmessage=async ({data})=>{
+  const {mode,n}=typeof data==="string"?{mode:data}:data
+  const r={mode,n}
+  const scale=n?await import("./scale.js"):null
   try{
     const start=now()
     const {env,pipeline}=await import('./vendor/transformers.min.js')
@@ -38,6 +40,9 @@ onmessage=async ({data:mode})=>{
       if(v.length!==384||!Number.isFinite(dot(v,v))||Math.abs(dot(v,v)-1)>0.001)throw Error('invalid embedding')
       return v
     }
+    if(scale){
+      await scale.measure({r,n,embed,encode,dot,count:()=>submits})
+    }else{
     const docs=[],t=now()
     for(const p of passages)docs.push(await encode('passage: '+p))
     r.docs=now()-t
@@ -53,6 +58,7 @@ onmessage=async ({data:mode})=>{
       if(!i)r.firstScores=scores
     }
     r.querySubmits=submits-before
+    }
     r.heap=performance.memory?.usedJSHeapSize
     await embed.dispose()
   }catch(e){r.error=String(e).slice(0,240)}

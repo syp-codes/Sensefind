@@ -1,5 +1,7 @@
 # SenseFind
 
+[EXP-02A scaling measurements](docs/exp-02a.md) cover local synthetic retrieval only. Reader outcomes and backend selection remain open.
+
 **Status — Product Discovery and Research.** This repository contains proposals. There is no working extension, selected stack or measured product performance.
 
 SenseFind is a proposed Chrome extension for finding evidence on the current webpage. A reader might remember a study discussed sample size but miss the sentence “We enrolled 42 participants” with a literal search. How often this happens and whether readers prefer another search tool remain open questions.

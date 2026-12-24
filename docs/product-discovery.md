@@ -1,5 +1,7 @@
 # Product discovery
 
+[EXP-02A scaling measurements](exp-02a.md) cover local synthetic retrieval only. Reader outcomes and backend selection remain open.
+
 **Research question.** Can bilingual readers verify a passage faster when they remember its meaning but lack the source wording?
 
 ## Evidence and audience

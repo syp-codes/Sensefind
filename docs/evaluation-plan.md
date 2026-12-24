@@ -1,5 +1,7 @@
 # Evaluation plan
 
+[EXP-02A scaling measurements](exp-02a.md) cover local synthetic retrieval only. Reader outcomes and backend selection remain open.
+
 **Proposed protocol.** [EXP-01](embedding-preflight.md#exp-01-observations-on-2026-12-23) covers local inference only. The primary question is whether a reader can locate and verify evidence on one page. Ranking quality, ability to abstain and time to verify are separate outcomes.
 
 ## Benchmark phases and judgments
