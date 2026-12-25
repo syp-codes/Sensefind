@@ -1,0 +1,1 @@
+{"mode":"offline","device":"win01","split":"probe","n":1,"repeat":1,"reads":5,"unknown":0,"norm":0.9999996870641915,"dimension":384,"schema":1,"os":"10.0.26300","cpu":"Intel(R) Core(TM) Ultra 5 338H","ram":16542179328,"node":"v26.15.1","backend":"wasm","hash":"78e5707cc9c018fd546490fc173fe557d08946859b9393000ef82a03de191287","peakMiB":3226}
