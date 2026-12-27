@@ -16,10 +16,10 @@ These checks extend the [discovery stories](product-discovery.md#proposed-mvp-ac
 
 | ID | Priority | Acceptance test |
 |---|---|---|
-| SF-01 | Essential | With the model absent or loading, on a repeated-phrase fixture, Exact returns literal occurrences in source order with correct offsets, including punctuation and numbers. |
+| SF-01 | Essential | Exact works without a model, ignores case by default and offers Match case. Preserve literal punctuation, numbers and original offsets. Show main content first with DOM order within each group. |
 | SF-02 | Essential | Semantic retrieves the labeled evidence in the first five results on each approved English, Korean, cross-language and mixed smoke task. Record failures by direction. |
 | SF-03 | Essential | Toggle English and Korean labels, errors and empty states without changing the query, ranking or source text. |
-| SF-04 | Essential | Cap results at every selectable integer from 1 through 10. Return fewer when appropriate. Distinguish no match from processing failure. |
+| SF-04 | Essential | Report all matches separately from the displayed count. Cap displayed results at every selectable integer from 1 through 10. Return fewer when appropriate. Distinguish no match from processing failure. |
 | SF-05 | Essential | Click or keyboard activation highlights the correct occurrence. Expansion preserves rank. Changed text produces a refresh prompt with no incorrect jump. |
 | SF-06 | Validate during MVP | On identical candidates, Strict is contained in Balanced and Balanced in Broad. Demonstrate a meaningful difference and test whether readers can predict the effect. Withhold presets until calibration and comprehension checks pass. |
 | SF-07 | MVP development | Hybrid combines local lexical and dense ranks. Verify identifier and paraphrase fixtures and apply the held-out quality and resource gates before release. |

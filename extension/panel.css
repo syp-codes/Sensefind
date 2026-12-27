@@ -1,0 +1,26 @@
+* { box-sizing: border-box }
+body { margin: 0; color: #172e34; background: #f6f8f8; font: 14px/1.55 system-ui, sans-serif }
+header, .row { display: flex; gap: 10px; align-items: center }
+header { background: white; padding: 16px; border-bottom: 1px solid #dce5e4; font-size: 19px; font-weight: 700; letter-spacing: -.6px }
+header span { background: #00695c; color: white; padding: 1px 10px; border-radius: 10px 10px 2px }
+main, footer { padding: 18px 16px }
+form > label { font-size: 16px; font-weight: 650 }
+input, select, button { color: inherit; font: inherit; border: 1px solid #9eafaf; border-radius: 8px; padding: 8px; background: white }
+input[type=search] { width: 100%; margin: 7px 0 3px; padding: 11px }
+.options { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; font-size: 13px }
+.options label { cursor: pointer; padding: 4px 0 }
+input[type=checkbox] { vertical-align: middle; accent-color: #00695c }
+#counts:not(:empty) { margin-bottom: 10px; font-weight: 600 }
+small, footer, p { color: #4c6067; font-size: 13px }
+.row { margin-top: 16px; flex-wrap: wrap }
+.row button { margin-left: auto; background: #00695c; color: white; font-weight: 650; padding-inline: 20px; border-color: transparent }
+button, select { cursor: pointer }
+:focus-visible { outline: 3px solid #2468b0; outline-offset: 2px }
+p { border-top: 1px solid #d5dfdf; padding-top: 16px; margin-top: 22px }
+p.error { color: #9f291e }
+ol { list-style: none; margin: 0; padding: 0 }
+li button { width: 100%; text-align: left; margin-bottom: 10px; padding: 12px; overflow-wrap: anywhere; white-space: pre-wrap; border-color: #d5dfdf }
+li button:hover, [aria-current] { border-color: #007569; background: #ebfaf6 }
+b { display: block; color: #00695c; font-size: 12px; margin-bottom: 5px }
+mark { background: #ffe48a; color: #212b2c }
+footer { padding-top: 0 }

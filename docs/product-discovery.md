@@ -21,7 +21,7 @@ Ask participants to reconstruct a recent public-page search before showing a pro
 ## Proposed journeys and requirements
 
 1. A reader activates search on an English HTML article, enters “이 research의 limitation이랑 sample size 관련 내용 찾아줘.”, selects Semantic and requests five results. Show ranked source excerpts and headings. Selecting one scrolls to and highlights the verified text. Expanding to paragraph or section preserves rank.
-2. A reader searches for “ISO 9001” in Exact. Preserve punctuation, digits and phrase order. Show occurrences in document order with distinct locations even for repeated wording.
+2. A reader searches for “ISO 9001” in Exact. Preserve punctuation, digits and phrase order. Ignore case unless Match case is checked. Show main content first and preserve source order within each group, with a distinct location for every occurrence.
 3. If no passage qualifies, show an empty state and offer a query change. Distinguish unsupported pages, extraction failures and stale sources from no match. Recheck changed text before highlighting and offer a refresh on mismatch.
 
 | Control | Proposed behavior and trade-off |

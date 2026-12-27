@@ -35,6 +35,8 @@ Use the same snapshot, scope, paragraph units and K=5 for initial rankings. Free
 | Dense | Multilingual embeddings, exhaustive cosine ranking | Do paraphrase and cross-language hits improve? |
 | Hybrid | Combine BM25 and dense lists | Can we retain identifiers while improving conceptual matches? |
 
+Keep the historical literal baseline unchanged. Evaluate MVP-01.1 Exact separately with case handling and landmark priority recorded. Test that varying the display cap preserves the total match count.
+
 Compare reciprocal rank fusion (sum of reciprocal shifted ranks, missing items contribute zero) with weighted normalized scores. Ranks avoid incompatible scales but lose score gaps. Fit normalization, shifts and weights on development data only. Record candidate depth per list, number rescored by a reranker (initially zero), indexed chunk length and final display K separately.
 
 | Change one factor per run | Hypothesis and check |

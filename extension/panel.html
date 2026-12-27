@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>SenseFind</title>
+  <link rel="stylesheet" href="panel.css">
+  <script defer src="panel.js"></script>
+</head>
+<body>
+  <header><span aria-hidden="true">S</span>SenseFind</header>
+  <main>
+    <form>
+      <label for="query">Exact search</label>
+      <input id="query" type="search" placeholder="Find text on this page" autofocus
+        spellcheck="false" autocomplete="off" maxlength="512" aria-describedby="hint">
+      <div class="options">
+        <small id="hint">Literal text</small>
+        <label><input type="checkbox" id="match-case"> Match case</label>
+      </div>
+      <div class="row">
+        <label for="limit">Max results</label>
+        <select id="limit"></select>
+        <button type="submit">Search</button>
+      </div>
+    </form>
+    <p role="status" aria-live="polite">Enter a phrase to find its original context.</p>
+    <div id="counts" aria-live="polite"></div>
+    <ol aria-label="Matches, main content first"></ol>
+  </main>
+  <footer>Search runs on this device.</footer>
+</body>
+</html>

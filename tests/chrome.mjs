@@ -1,0 +1,200 @@
+// Run from the repository root. No user profile, browser downloads or external pages.
+import { spawn } from 'node:child_process'
+import { resolve } from 'node:path'
+import { readFileSync } from 'node:fs'
+import { createServer } from 'node:http'
+import assert from 'node:assert/strict'
+
+const fixture = readFileSync('tests/fixture.html')
+const server = createServer((req,res) => {
+  res.writeHead(200, {'Content-Type':'text/html;charset=utf-8'})
+  res.end(fixture)
+})
+await new Promise(ok => server.listen(0,'127.0.0.1',ok))
+const url = 'http://127.0.0.1:' + server.address().port
+if(process.argv.includes('--fixture')){
+  console.log('Synthetic test page:',url,'(Ctrl+C to stop)')
+  await new Promise(resolve=>server.once('close',resolve))
+  process.exit(0)
+}
+const browser = spawn(process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe', [
+  '--headless=new','--no-first-run','--disable-background-networking','--disable-sync',
+  '--user-data-dir='+resolve('tests/.chrome/'+server.address().port),
+  '--remote-debugging-pipe','--enable-unsafe-extension-debugging','about:blank'
+], {stdio:['ignore','ignore','pipe','pipe','pipe'],windowsHide:true})
+let id=0, buffer=''
+const pending=new Map()
+const network=[],exceptions=[]
+const timer=setTimeout(()=>{browser.kill();process.exit(1)},45000)
+browser.stderr.on('data',b=>{if(/extension|pipe/i.test(String(b)))console.error(String(b).slice(0,400))})
+browser.stdio[4].setEncoding('utf8')
+browser.stdio[4].on('data',part=>{
+  const messages=(buffer+part).split('\0')
+  buffer=messages.pop()
+  for(const message of messages){
+    const m=JSON.parse(message)
+    if (m.method==='Network.requestWillBeSent' && /^https?:/.test(m.params.request.url)) network.push(m.params.request.url)
+    if (m.method==='Runtime.exceptionThrown') exceptions.push(m.params.exceptionDetails.text)
+    if(!pending.has(m.id))continue
+    const {ok,fail}=pending.get(m.id)
+    pending.delete(m.id)
+    if(m.error)fail(Error(JSON.stringify(m.error)))
+    else ok(m.result)
+  }
+})
+function call(method,params={},sessionId){
+  return new Promise((ok,fail)=>{
+    pending.set(++id,{ok,fail})
+    browser.stdio[3].write(JSON.stringify({id,method,params,sessionId})+'\0')
+  })
+}
+async function tab(address){
+  const {targetId}=await call('Target.createTarget',{url:address})
+  return attach(targetId)
+}
+async function attach(targetId){
+  const {sessionId}=await call('Target.attachToTarget',{targetId,flatten:true})
+  const evaluate=async expression=>{
+    const {result,exceptionDetails}=await call('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true},sessionId)
+    if(exceptionDetails)throw Error(exceptionDetails.exception?.description || exceptionDetails.text)
+    return result.value
+  }
+  await wait(()=>evaluate('document.readyState==="complete" && location.href!== "about:blank"'))
+  return {targetId,sessionId,evaluate}
+}
+async function wait(fn){
+  for(let i=0;i<80;i++){
+    if(await fn())return
+    await new Promise(ok=>setTimeout(ok,50))
+  }
+  throw Error('condition timed out: '+fn)
+}
+try{
+  console.log((await call('Browser.getVersion')).product)
+  const {id:extension}=await call('Extensions.loadUnpacked',{path:resolve('extension')})
+  console.log('Loaded',extension)
+  const source=await tab(url)
+  await wait(async()=> (await call('Target.getTargets')).targetInfos.some(t=>t.url.endsWith('/background.js')))
+  const {targetInfos}=await call('Target.getTargets',{filter:[{type:'tab'}]})
+  const targetId=targetInfos.find(t=>t.url.startsWith(url)).targetId
+  await new Promise(ok=>setTimeout(ok,600))
+  await call('Extensions.triggerAction',{id:extension,targetId})
+  const target=async()=> (await call('Target.getTargets',{filter:[{}]})).targetInfos.find(t=>t.url.endsWith('/panel.html')&&t.type!=='tab')
+  await wait(target)
+  const side=await target()
+  console.log('Native side panel:',side?.type)
+  assert.ok(side,'toolbar action must open the native panel')
+  const panel=await attach(side.targetId)
+  const ui=panel.evaluate
+  const page=source.evaluate
+  for (const target of [source,panel]){
+    await call('Network.enable',{},target.sessionId)
+    await call('Runtime.enable',{},target.sessionId)
+  }
+  const status=()=>ui('document.querySelector("p").textContent')
+  async function search(q,k=5){
+    await ui('query.value='+JSON.stringify(q)+';limit.value="'+k+'";document.querySelector("form").requestSubmit()')
+    await wait(async()=>await status()!=='Searching…')
+    return ui('document.querySelectorAll("li").length')
+  }
+  const manifest=await ui('chrome.runtime.getManifest()')
+  assert.deepEqual(manifest.permissions.sort(),['activeTab','scripting','sidePanel'])
+  assert.equal(manifest.host_permissions,undefined)
+  assert.equal(await search('   '),0)
+  assert.match(await status(),/Enter text/)
+  const counts=()=>ui('document.querySelector("#counts").textContent')
+  async function toggleCase(){
+    await ui('document.querySelector("#match-case").click()')
+    await wait(async()=>await status()!=='Searching…')
+  }
+  assert.equal(await ui('document.querySelector("#match-case").checked'),false)
+  assert.equal(await search('alpha trial'),4)
+  assert.equal(await ui('document.querySelector("mark").textContent'),'Alpha trial')
+  await toggleCase()
+  assert.match(await status(),/No matches/)
+  assert.equal(await counts(),'Total: 0 · Showing: 0')
+  assert.equal(await search('Alpha trial'),4)
+  await toggleCase()
+  for(const q of ['InvisibleText','separate blocks','no such phrase']){
+    assert.equal(await search(q),0,q)
+    assert.match(await status(),/No matches/)
+    assert.equal(await ui('document.querySelector("p").className'),'')
+  }
+  for(const q of ['😀 연구','[A+B] 3.14','a spaced phrase','<button>']){
+    assert.equal(await search(q),1,q)
+    assert.equal(await ui('document.querySelector("mark").textContent'),q)
+  }
+  assert.equal(await ui('document.querySelectorAll("li button").length'),1)
+  for(let k=1;k<=10;k++){
+    assert.equal(await search('item',k),k)
+    assert.equal(await counts(),'Total: 12 · Showing: '+k)
+  }
+  assert.equal(await search('Archived'),1)
+  console.log('PASS permissions, empty, no-match, case, hidden, block boundaries, whitespace, Unicode, inert markup, K=1..10')
+  const original=await page('document.body.innerHTML')
+  assert.equal(await search('alpha trial',10),4)
+  async function click(i){
+    await ui('document.querySelectorAll("li button")['+i+'].click()')
+    await wait(async()=> (await status()).startsWith('Highlighted match '+(i+1)+' ')||await ui('!!document.querySelector("p.error")'))
+  }
+  for(const [i,id,offset] of [[0,'first',8],[1,'first',5],[2,'last',0],[3,'repeat',0]]){
+    if(i===0){
+      await ui('document.querySelector("li button").focus()')
+      for(const type of ['keyDown','keyUp'])await call('Input.dispatchKeyEvent',{type,key:'Enter',code:'Enter',text:type==='keyDown'?'\r':'',windowsVirtualKeyCode:13},panel.sessionId)
+      await wait(async()=> (await status()).startsWith('Highlighted match 1 '))
+    }else await click(i)
+    const range=await page(`(()=>{
+      const h=CSS.highlights.get('sensefind-mvp01')
+      if(!h)return null
+      const [r]=h
+      return [r.startContainer.parentElement.id,r.startOffset,r.toString(),r.getBoundingClientRect().top<innerHeight]
+    })()`)
+    assert.deepEqual(range,[id,offset,'Alpha trial',true])
+  }
+  assert.equal(await page('document.body.innerHTML'),original)
+  assert.equal(await page('getComputedStyle(document.querySelector("#repeat"),"::highlight(sensefind-mvp01)").backgroundColor'),'rgb(255, 218, 85)')
+  assert.ok(await page('scrollY>0'))
+  console.log('PASS repeated ranges, highlighting, scroll and unchanged DOM')
+  const selection=()=>page(`(()=>{
+    const [r]=CSS.highlights.get('sensefind-mvp01')
+    return [r.startContainer.parentElement.closest('[id]').id,r.startOffset,r.toString()]
+  })()`)
+  assert.equal(await search('orbit',1),1)
+  assert.equal(await counts(),'Total: 7 · Showing: 1')
+  await click(0)
+  assert.deepEqual(await selection(),['body-hit',0,'ORBIT'])
+  assert.equal(await counts(),'Total: 7 · Showing: 1')
+  assert.equal(await search('orbit',10),7)
+  assert.deepEqual(await ui('Array.from(document.querySelectorAll("li button"),b=>b.lastChild.textContent.trim())'),
+    ['body','article','appendix','context','sidebar','contents','links'])
+  await click(4)
+  assert.deepEqual(await selection(),['sidebar',0,'Orbit'])
+  await toggleCase()
+  assert.equal(await counts(),'Total: 1 · Showing: 1')
+  await click(0)
+  assert.deepEqual(await selection(),['article-hit',0,'orbit'])
+  await toggleCase()
+  assert.equal(await search('éCOLE σΣ k'),1)
+  await click(0)
+  assert.deepEqual(await selection(),['unicode','İ😀 자료 '.length,'École Σς K'])
+  assert.equal(await page('document.body.innerHTML'),original)
+  console.log('PASS match case, original spelling, Unicode offsets, totals and landmark ordering')
+  assert.equal(await search('Alpha trial',10),4)
+  await page('document.querySelector("#last").textContent="edited"')
+  await click(2)
+  assert.match(await status(),/Page changed/)
+  assert.equal(await search('Alpha trial'),3)
+  await call('Target.createTarget',{url:'chrome://version/'})
+  await wait(()=>ui('query.value===""'))
+  assert.equal(await search('Chrome'),0)
+  assert.match(await status(),/unavailable/)
+  assert.equal(await ui('document.querySelector("p").className'),'error')
+  assert.deepEqual(exceptions,[])
+  assert.deepEqual(network,[])
+  console.log('PASS keyboard, highlight style, no observed HTTP(S) requests or uncaught errors during interactions')
+  console.log('PASS stale result, refresh, tab change and restricted page')
+}finally{
+  clearTimeout(timer)
+  server.close()
+  browser.kill()
+}

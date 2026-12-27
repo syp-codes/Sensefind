@@ -1,5 +1,11 @@
 # SenseFind architecture proposal
 
+## ADR-002 · MVP-01 Exact Search
+
+2026-12-27 · Sarah approved the HTML-only prototype scope for SF-01, SF-04 and SF-05. Implementation choice for review. This refines ADR-001 for Exact only.
+
+Run literal search in the isolated main-frame script and send bounded excerpts over a document-specific port. Keeping live DOM ranges in the page avoids serializing a whole page to the panel. Rechecking the requested occurrence on selection trades a second scan for safer navigation. Use CSS Custom Highlight to avoid wrapping page text. The panel owns session state and the service worker opens the panel on toolbar activation. No persisted index, model runtime or network service. See [QA and limitations](mvp-01.md).
+
 ## ADR-001 · Local retrieval for one active page
 
 2026-12-22 - Sarah Park approved browser-native technical validation only. Production stack pending - [SF-01 through SF-07](prd.md#proposed-scope-and-acceptance)

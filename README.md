@@ -2,7 +2,7 @@
 
 [EXP-02A scaling measurements](docs/exp-02a.md) cover local synthetic retrieval only. Reader outcomes and backend selection remain open.
 
-**Status — Product Discovery and Research.** This repository contains proposals. There is no working extension, selected stack or measured product performance.
+**Status — MVP-01.1 prototype.** [Install and test Exact Search](docs/mvp-01.md) in Chrome. Load only the `extension` directory. The English panel searches HTML locally, ignores case by default and prioritizes article content. Match case is optional. Total and displayed counts are separate. Semantic and Hybrid remain research objectives.
 
 SenseFind is a proposed Chrome extension for finding evidence on the current webpage. A reader might remember a study discussed sample size but miss the sentence “We enrolled 42 participants” with a literal search. How often this happens and whether readers prefer another search tool remain open questions.
 
