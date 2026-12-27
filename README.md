@@ -1,8 +1,10 @@
 # SenseFind
 
+**Development stopped at MVP-02A-4.** Sarah Park approved [token-aware chunking](docs/mvp-02a-3.md), [chunking optimization](docs/mvp-02a-3b.md) and the [local document index](docs/mvp-02a-4.md) as engineering passes within their documented tests. The [runtime spike](docs/mvp-02a-1.md) and [source anchors](docs/mvp-02a-2.md) retain conditional passes. Semantic retrieval is available only in the local test harness. Model assets are excluded from Git.
+
 [EXP-02A scaling measurements](docs/exp-02a.md) cover local synthetic retrieval only. Reader outcomes and backend selection remain open.
 
-**Status — MVP-01.1 prototype.** [Install and test Exact Search](docs/mvp-01.md) in Chrome. Load only the `extension` directory. The English panel searches HTML locally, ignores case by default and prioritizes article content. Match case is optional. Total and displayed counts are separate. Semantic and Hybrid remain research objectives.
+**User-facing prototype · MVP-01.1.** [Install and test Exact Search](docs/mvp-01.md) in Chrome. Load only the `extension` directory. The English panel searches HTML locally, ignores case by default and prioritizes article content. Match case is optional. Total and displayed counts are separate. Hybrid remains deferred.
 
 SenseFind is a proposed Chrome extension for finding evidence on the current webpage. A reader might remember a study discussed sample size but miss the sentence “We enrolled 42 participants” with a literal search. How often this happens and whether readers prefer another search tool remain open questions.
 

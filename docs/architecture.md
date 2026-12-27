@@ -1,5 +1,37 @@
 # SenseFind architecture proposal
 
+## ADR-007 · Ephemeral document index
+
+2026-12-27 · Accepted by Sarah Park as an engineering pass within the documented MVP-02A-4 test scope. Extends ADR-003 through ADR-006 for SF-02, SF-04 and SF-05. SF-01 stays independent. Production backend and distribution remain open.
+
+For repeated questions about one page, keep normalized FP32 passage vectors inside one panel-owned worker. Use an exhaustive cosine scan with document-order tie breaking. Reuse the index for sequential requests until invalidation. Terminating the worker releases the index and model together, trading reinitialization cost for simple cancellation and bounded lifetime. Persistent storage, approximate indexes and relevance rejection remain deferred. See [measurements](mvp-02a-4.md).
+
+## ADR-006 · Verified token-density estimates
+
+2026-12-27 · Sarah Park approved 02A-3 and 02A-3B within the tested scope. Extends ADR-005 for SF-02 and SF-05. SF-01 and SF-04 remain independent.
+
+Repeatedly encoding growing prefixes dominates the original probe loop. Estimate candidate positions using the full paragraph token density and memoize exact counts per start offset. Accept only verified spans. This trades maximal packing for fewer probes. Retain zero overlap. Short-tail redistribution is experimental and disabled by default. See [paired measurements](mvp-02a-3b.md).
+
+## ADR-005 · Token-aware passage boundaries
+
+2026-12-27 · Accepted by Sarah Park as an engineering pass for 02A-3 within the documented test scope. ADR-006 supersedes the original boundary probe strategy. Extends ADR-004 for SF-02 and SF-05 while preserving SF-01 and SF-04.
+
+Fixed character limits cannot account for multilingual token costs. Count complete E5 passage inputs, keep fitting paragraphs intact and prefer sentence boundaries before grapheme boundaries. Use zero overlap to measure duplication-free coverage. This can separate related evidence and repeated tokenization costs CPU time. Context uses adjacent source intervals independently of the token budget. See [02A-3 measurements](mvp-02a-3.md).
+
+## ADR-004 · Shared source anchors
+
+2026-12-27 · Sarah Park granted a conditional engineering pass for 02A-2. Supports SF-01, SF-04, SF-05 and future SF-02. ADR-003 remains limited to the runtime experiment.
+
+Repeated text makes string-only relocation ambiguous. Keep a single isolated-world extractor for Exact and future Semantic consumers. Map normalized UTF-16 spans to DOM ranges within a document revision. This avoids separate traversals with divergent offsets and requires temporary run metadata and conservative refreshes. See [tests and trade-offs](mvp-02a-2.md).
+
+## ADR-003 · Panel-owned local inference spike
+
+2026-12-27 · Sarah Park granted a conditional engineering pass for 02A-1. Supports SF-02 feasibility and preserves SF-01. ADR-007 extends the worker lifetime for the index experiment.
+
+Use a dedicated module worker owned by the side panel to isolate E5 FP32 initialization from Exact. Prefer WebGPU and retry once in a new single-threaded WASM worker if unavailable. Avoid service worker lifecycle dependence and panel main-thread inference. The trade-off is model setup and memory cost on each fresh worker. For this spike, terminate after one synthetic probe or cancellation. No page input, indexing, ranking or inference service.
+
+Only ignored development packages use the revised CSP for local JS, WASM compilation, workers and asset reads. Keep the original three permissions. Production CSP changes require review. See [02A-1 observations](mvp-02a-1.md).
+
 ## ADR-002 · MVP-01 Exact Search
 
 2026-12-27 · Sarah approved the HTML-only prototype scope for SF-01, SF-04 and SF-05. Implementation choice for review. This refines ADR-001 for Exact only.
@@ -10,7 +42,7 @@ Run literal search in the isolated main-frame script and send bounded excerpts o
 
 2026-12-22 - Sarah Park approved browser-native technical validation only. Production stack pending - [SF-01 through SF-07](prd.md#proposed-scope-and-acceptance)
 
-Readers need a verifiable source location even when semantic inference fails. Prototype a Manifest V3 extension with an independent literal path and an ephemeral local index. No runtime, package, model or distribution method is approved.
+Readers need a verifiable source location even when semantic inference fails. Prototype a Manifest V3 extension with an independent literal path and an ephemeral local index. Production runtime, package, model and distribution decisions remain open.
 
 ### Proposed data flow
 
@@ -33,7 +65,7 @@ Package executable code locally. Review model redistribution rights and artifact
 
 ## Embedding model experiment
 
-Start with the [E5-only preflight](embedding-preflight.md). The two-model comparison follows separately. **Recommendation for testing only.** Start with multilingual E5 small because its retrieval recipe distinguishes questions from passages. Compare MiniLM on identical evidence. Neither model has been run on the target PC.
+The [E5 preflight](embedding-preflight.md) and [local index experiment](mvp-02a-4.md) cover multilingual E5-small FP32 on Windows. MiniLM remains a proposed comparison. The following protocol describes future candidate evaluation.
 
 | Candidate and primary source | Input protocol | Question |
 |---|---|---|

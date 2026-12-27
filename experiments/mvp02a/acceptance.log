@@ -1,0 +1,99 @@
+﻿=== auto ===
+Chrome/159.0.8154.113
+Loaded pbphelfofhmlmgfiakmpcnadiplfnljp
+Native side panel: page
+probe auto {"device":"webgpu","dimension":384,"norms":[0.9999996908675918,0.9999997938203412],"initMs":2934.7000000476837,"inferenceMs":1484.7999999523163,"submits":284,"seen":["/models/tokenizer.json","/models/tokenizer_config.json","/models/config.json","/models/onnx/model.onnx","/vendor/ort-wasm-simd-threaded.jsep.wasm"],"reason":""}
+{"baseline":803,"peak":4198,"samples":12,"attached":1,"restricted":1,"live":0,"requests":7,"external":0}
+PASS permissions, empty, no-match, case, hidden, block boundaries, whitespace, Unicode, inert markup, K=1..10
+PASS repeated ranges, highlighting, scroll and unchanged DOM
+PASS match case, original spelling, Unicode offsets, totals and landmark ordering
+PASS keyboard, highlight style, no observed HTTP(S) requests or uncaught errors during interactions
+PASS stale result, refresh, tab change and restricted page
+=== wasm ===
+Chrome/159.0.8154.113
+Loaded pbphelfofhmlmgfiakmpcnadiplfnljp
+Native side panel: page
+probe wasm {"device":"wasm","dimension":384,"norms":[0.9999996410933768,1.0000001614524578],"initMs":2245.0999999046326,"inferenceMs":113,"submits":0,"seen":["/models/tokenizer.json","/models/tokenizer_config.json","/models/config.json","/models/onnx/model.onnx","/vendor/ort-wasm-simd-threaded.jsep.wasm"],"reason":""}
+{"baseline":816,"peak":2892,"samples":7,"attached":1,"restricted":1,"live":0,"requests":7,"external":0}
+PASS permissions, empty, no-match, case, hidden, block boundaries, whitespace, Unicode, inert markup, K=1..10
+PASS repeated ranges, highlighting, scroll and unchanged DOM
+PASS match case, original spelling, Unicode offsets, totals and landmark ordering
+PASS keyboard, highlight style, no observed HTTP(S) requests or uncaught errors during interactions
+PASS stale result, refresh, tab change and restricted page
+=== wasm ===
+Chrome/159.0.8154.113
+Loaded pbphelfofhmlmgfiakmpcnadiplfnljp
+Native side panel: page
+probe wasm {"device":"wasm","dimension":384,"norms":[0.9999996410933768,1.0000001614524578],"initMs":2356.2999999523163,"inferenceMs":103.70000004768372,"submits":0,"seen":["/models/tokenizer.json","/models/tokenizer_config.json","/models/config.json","/models/onnx/model.onnx","/vendor/ort-wasm-simd-threaded.jsep.wasm"],"reason":""}
+{"baseline":813,"peak":2581,"samples":7,"attached":1,"restricted":1,"live":0,"requests":7,"external":0}
+PASS permissions, empty, no-match, case, hidden, block boundaries, whitespace, Unicode, inert markup, K=1..10
+PASS repeated ranges, highlighting, scroll and unchanged DOM
+PASS match case, original spelling, Unicode offsets, totals and landmark ordering
+PASS keyboard, highlight style, no observed HTTP(S) requests or uncaught errors during interactions
+PASS stale result, refresh, tab change and restricted page
+=== auto ===
+Chrome/159.0.8154.113
+Loaded pbphelfofhmlmgfiakmpcnadiplfnljp
+Native side panel: page
+probe auto {"device":"webgpu","dimension":384,"norms":[0.9999996908675918,0.9999997938203412],"initMs":2825.0999999046326,"inferenceMs":1404.2000000476837,"submits":284,"seen":["/models/tokenizer.json","/models/tokenizer_config.json","/models/config.json","/models/onnx/model.onnx","/vendor/ort-wasm-simd-threaded.jsep.wasm"],"reason":""}
+{"baseline":805,"peak":4261,"samples":11,"attached":1,"restricted":1,"live":0,"requests":7,"external":0}
+PASS permissions, empty, no-match, case, hidden, block boundaries, whitespace, Unicode, inert markup, K=1..10
+PASS repeated ranges, highlighting, scroll and unchanged DOM
+PASS match case, original spelling, Unicode offsets, totals and landmark ordering
+PASS keyboard, highlight style, no observed HTTP(S) requests or uncaught errors during interactions
+PASS stale result, refresh, tab change and restricted page
+=== auto ===
+Chrome/159.0.8154.113
+Loaded pbphelfofhmlmgfiakmpcnadiplfnljp
+Native side panel: page
+probe auto {"device":"webgpu","dimension":384,"norms":[0.9999996908675918,0.9999997938203412],"initMs":2937,"inferenceMs":1079.7999999523163,"submits":284,"seen":["/models/tokenizer.json","/models/tokenizer_config.json","/models/config.json","/models/onnx/model.onnx","/vendor/ort-wasm-simd-threaded.jsep.wasm"],"reason":""}
+{"baseline":810,"peak":4150,"samples":11,"attached":1,"restricted":1,"live":0,"requests":7,"external":0}
+PASS permissions, empty, no-match, case, hidden, block boundaries, whitespace, Unicode, inert markup, K=1..10
+PASS repeated ranges, highlighting, scroll and unchanged DOM
+PASS match case, original spelling, Unicode offsets, totals and landmark ordering
+PASS keyboard, highlight style, no observed HTTP(S) requests or uncaught errors during interactions
+PASS stale result, refresh, tab change and restricted page
+=== wasm ===
+Chrome/159.0.8154.113
+Loaded pbphelfofhmlmgfiakmpcnadiplfnljp
+Native side panel: page
+probe wasm {"device":"wasm","dimension":384,"norms":[0.9999996410933768,1.0000001614524578],"initMs":2163.899999856949,"inferenceMs":113.20000004768372,"submits":0,"seen":["/models/tokenizer.json","/models/tokenizer_config.json","/models/config.json","/models/onnx/model.onnx","/vendor/ort-wasm-simd-threaded.jsep.wasm"],"reason":""}
+{"baseline":805,"peak":2975,"samples":7,"attached":1,"restricted":1,"live":0,"requests":7,"external":0}
+PASS permissions, empty, no-match, case, hidden, block boundaries, whitespace, Unicode, inert markup, K=1..10
+PASS repeated ranges, highlighting, scroll and unchanged DOM
+PASS match case, original spelling, Unicode offsets, totals and landmark ordering
+PASS keyboard, highlight style, no observed HTTP(S) requests or uncaught errors during interactions
+PASS stale result, refresh, tab change and restricted page
+=== fallback ===
+Chrome/159.0.8154.113
+Loaded pbphelfofhmlmgfiakmpcnadiplfnljp
+Native side panel: page
+probe fallback {"device":"wasm","dimension":384,"norms":[0.9999996410933768,1.0000001614524578],"initMs":2281,"inferenceMs":114.40000009536743,"submits":0,"seen":["/models/tokenizer.json","/models/tokenizer_config.json","/models/config.json","/models/onnx/model.onnx","/vendor/ort-wasm-simd-threaded.jsep.wasm"],"reason":"no adapter"}
+{"baseline":807,"peak":2685,"samples":7,"attached":2,"restricted":2,"live":0,"requests":8,"external":0}
+PASS permissions, empty, no-match, case, hidden, block boundaries, whitespace, Unicode, inert markup, K=1..10
+PASS repeated ranges, highlighting, scroll and unchanged DOM
+PASS match case, original spelling, Unicode offsets, totals and landmark ordering
+PASS keyboard, highlight style, no observed HTTP(S) requests or uncaught errors during interactions
+PASS stale result, refresh, tab change and restricted page
+=== cancel ===
+Chrome/159.0.8154.113
+Loaded pbphelfofhmlmgfiakmpcnadiplfnljp
+Native side panel: page
+probe cancel {"cancelled":true}
+{"baseline":814,"peak":979,"samples":4,"attached":1,"restricted":1,"live":0,"requests":6,"external":0}
+PASS permissions, empty, no-match, case, hidden, block boundaries, whitespace, Unicode, inert markup, K=1..10
+PASS repeated ranges, highlighting, scroll and unchanged DOM
+PASS match case, original spelling, Unicode offsets, totals and landmark ordering
+PASS keyboard, highlight style, no observed HTTP(S) requests or uncaught errors during interactions
+PASS stale result, refresh, tab change and restricted page
+=== control ===
+Chrome/159.0.8154.113
+Loaded nflbanpmohhefcpnoiabndjpbmcfiknp
+Native side panel: page
+probe control {"error":"TypeError: Failed to fetch dynamically imported module: chrome-extension://nflbanpmohhefcpnoiabndjpbmcfiknp/vendor/transformers.min.js","reason":""}
+{"baseline":812,"peak":833,"samples":2,"attached":1,"restricted":1,"live":0,"requests":2,"external":0}
+PASS permissions, empty, no-match, case, hidden, block boundaries, whitespace, Unicode, inert markup, K=1..10
+PASS repeated ranges, highlighting, scroll and unchanged DOM
+PASS match case, original spelling, Unicode offsets, totals and landmark ordering
+PASS keyboard, highlight style, no observed HTTP(S) requests or uncaught errors during interactions
+PASS stale result, refresh, tab change and restricted page

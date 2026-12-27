@@ -61,7 +61,7 @@ async function search() {
     if (!tab || !/^https?:/.test(tab.url || '')) return reset(denied, true)
     active = tab.id
     const target = { tabId: active }
-    const [frame] = await chrome.scripting.executeScript({ target, files: ['page.js'] })
+    const [frame] = await chrome.scripting.executeScript({ target, files: ['source.js', 'page.js'] })
     if (current !== version) return
     if (!frame.result) return reset('Unsupported page. Search requires a standard HTML document.', true)
     const documentId = frame.documentId

@@ -1,5 +1,7 @@
 # Evaluation plan
 
+Sarah Park accepted [02A-3](mvp-02a-3.md), [02A-3B](mvp-02a-3b.md) and [02A-4](mvp-02a-4.md) as engineering passes within their recorded tests. The ten answerable synthetic queries test integration only. Keep them separate from held-out evaluation. Production readiness, retrieval quality and backend selection remain open. Development is paused at 02A-4. See [remaining risks and proposed checks](mvp-02a-4.md#remaining-risks-and-proposed-checks).
+
 **Proposed protocol.** [EXP-01](embedding-preflight.md#exp-01-observations-on-2026-12-23) covers local inference. [EXP-02A](exp-02a.md) and [EXP-02B](exp-02b.md) provide synthetic scaling and retrieval evidence on one machine. The primary question is whether a reader can locate and verify evidence on one page. Ranking quality, ability to abstain and time to verify are separate outcomes.
 
 EXP-02B uses a separate synthetic passage protocol with paired English, Korean and mixed queries against English text. Treat its exposed splits as regression fixtures. The [frozen thresholds](../experiments/e5/b-freeze.json) are experimental and must not be transferred to user presets. Use fresh licensed documents and human judgments for MVP decisions. See the [portable protocol](cross-device-testing.md) before comparing hardware.

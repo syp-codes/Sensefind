@@ -1,9 +1,23 @@
 // Run from the repository root. No user profile, browser downloads or external pages.
 import { spawn } from 'node:child_process'
 import { resolve } from 'node:path'
-import { readFileSync } from 'node:fs'
+import { readFileSync, mkdirSync, copyFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import assert from 'node:assert/strict'
+import { audit } from './runtime-audit.mjs'
+import { indexAudit } from './index-audit.mjs'
+const indexTest=process.argv[2]==='--index'?indexAudit(process.argv[3]):null
+import { packageChunks, testChunks } from './chunks.mjs'
+const chunks = process.argv.includes('--chunks') ? packageChunks() : null
+const exact = process.argv.includes('--exact-control') ? 'dist/exact-ab' : null
+if(exact){
+  mkdirSync(exact,{recursive:true})
+  for(const file of ['background.js','manifest.json','page.js','panel.html','panel.css','panel.js','highlight.css'])
+    copyFileSync('extension/'+file,exact+'/'+file)
+  copyFileSync(process.argv.includes('--02a2')?'tests/baselines/source-02a2.js':'extension/source.js',exact+'/source.js')
+}
+
+const lab = process.argv[2]==='--lab' ? audit(process.argv[3]) : null
 
 const fixture = readFileSync('tests/fixture.html')
 const server = createServer((req,res) => {
@@ -19,13 +33,14 @@ if(process.argv.includes('--fixture')){
 }
 const browser = spawn(process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe', [
   '--headless=new','--no-first-run','--disable-background-networking','--disable-sync',
-  '--user-data-dir='+resolve('tests/.chrome/'+server.address().port),
+  '--user-data-dir='+resolve('tests/.chrome/'+Date.now()+'-'+server.address().port),
   '--remote-debugging-pipe','--enable-unsafe-extension-debugging','about:blank'
 ], {stdio:['ignore','ignore','pipe','pipe','pipe'],windowsHide:true})
 let id=0, buffer=''
 const pending=new Map()
 const network=[],exceptions=[]
-const timer=setTimeout(()=>{browser.kill();process.exit(1)},45000)
+let chunkSession
+const timer=setTimeout(()=>{browser.kill();process.exit(1)},chunks||indexTest?240000:lab?150000:45000)
 browser.stderr.on('data',b=>{if(/extension|pipe/i.test(String(b)))console.error(String(b).slice(0,400))})
 browser.stdio[4].setEncoding('utf8')
 browser.stdio[4].on('data',part=>{
@@ -33,6 +48,10 @@ browser.stdio[4].on('data',part=>{
   buffer=messages.pop()
   for(const message of messages){
     const m=JSON.parse(message)
+    if(m.method==='Target.attachedToTarget' && m.params.targetInfo.type==='worker')
+      chunkSession=m.params.sessionId
+    if(m.method)lab?.event(m,call)
+    if(m.method)indexTest?.event(m,call)
     if (m.method==='Network.requestWillBeSent' && /^https?:/.test(m.params.request.url)) network.push(m.params.request.url)
     if (m.method==='Runtime.exceptionThrown') exceptions.push(m.params.exceptionDetails.text)
     if(!pending.has(m.id))continue
@@ -71,7 +90,7 @@ async function wait(fn){
 }
 try{
   console.log((await call('Browser.getVersion')).product)
-  const {id:extension}=await call('Extensions.loadUnpacked',{path:resolve('extension')})
+  const {id:extension}=await call('Extensions.loadUnpacked',{path:resolve(indexTest?.path??lab?.path??chunks??exact??'extension')})
   console.log('Loaded',extension)
   const source=await tab(url)
   await wait(async()=> (await call('Target.getTargets')).targetInfos.some(t=>t.url.endsWith('/background.js')))
@@ -100,6 +119,32 @@ try{
   const manifest=await ui('chrome.runtime.getManifest()')
   assert.deepEqual(manifest.permissions.sort(),['activeTab','scripting','sidePanel'])
   assert.equal(manifest.host_permissions,undefined)
+  if(lab)await lab.run({ui,call,search,panel,extension})
+  if(process.argv.includes('--timing')){
+    await page(`document.body.insertAdjacentHTML('beforeend','<main id="perf">'+
+      '<p>Research notes: a <strong>sample</strong> of 42 people participated in this study.</p>'.repeat(1000)+'</main>')`)
+    for(const term of ['unmatched-term','sample of 42']){
+      const times=await ui(`(async()=>{
+        const times=[]
+        query.value=${JSON.stringify(term)}
+        for(let i=0;i<33;i++){
+          const start=performance.now()
+          await new Promise(done=>{
+            const observer=new MutationObserver(()=>{
+              if(document.querySelector('p.error'))throw Error('search failed')
+              if(document.querySelector('#counts').textContent){observer.disconnect();done()}
+            })
+            observer.observe(document.querySelector('#counts'),{childList:true})
+            document.querySelector('form').requestSubmit()
+          })
+          if(i>=3)times.push(performance.now()-start)
+        }
+        return times.sort((a,b)=>a-b)
+      })()`)
+      console.log(term,'P50/P95 ms',times[14],times[28])
+    }
+    await page('document.querySelector("#perf").remove()')
+  }
   assert.equal(await search('   '),0)
   assert.match(await status(),/Enter text/)
   const counts=()=>ui('document.querySelector("#counts").textContent')
@@ -184,6 +229,59 @@ try{
   await click(2)
   assert.match(await status(),/Page changed/)
   assert.equal(await search('Alpha trial'),3)
+  await page(`document.body.innerHTML = '<aside>Sample sidebar</aside><main><h2>Methods</h2>'+
+    '<p>😀 참가자  <strong>Sample</strong> size 42</p>'+
+    '<aside><h2>Related</h2><p hidden>Secret</p></aside>'+
+    '<div><p id="second">😀 참가자  <strong>Sample</strong> size 42</p></div></main>'`)
+  const inspect=fn=>ui(`(async()=>{
+    const [tab]=await chrome.tabs.query({active:true,currentWindow:true})
+    const [frame]=await chrome.scripting.executeScript({target:{tabId:tab.id},func:${fn}})
+    return frame.result
+  })()`)
+  assert.equal(await search('참가자 Sample size',10),2)
+  await click(1)
+  assert.deepEqual(await selection(),['second',3,'참가자  Sample size'])
+  const records=await inspect(()=>{
+    const a=globalThis.senseFindSource.capture()
+    const b=globalThis.senseFindSource.capture()
+    const p=a.paragraphs.at(-1)
+    const r=b.resolve(p.id,3,p.text.indexOf(' 42'))
+    return [a.paragraphs,b.paragraphs.map(x=>x.id),r.startOffset,r.endOffset,r.endContainer.parentElement.id,
+      b.resolve(p.id,-1,2),b.resolve(p.id,0,999)]
+  })
+  const [paragraphs,ids,...offsets]=records
+  assert.deepEqual(paragraphs.map(p=>p.id),ids)
+  assert.equal(new Set(ids).size,5)
+  assert.deepEqual(paragraphs.map(p=>p.priority),[2,0,0,2,0])
+  assert.deepEqual(paragraphs.map(p=>p.headingLevel),[0,2,0,2,0])
+  for(const p of [paragraphs[2],paragraphs[4]]){
+    assert.deepEqual(p.headingPath,['Methods'])
+    assert.equal(p.original,'😀 참가자  Sample size 42')
+    assert.equal(p.text,'😀 참가자 Sample size 42')
+  }
+  assert.deepEqual(offsets,[3,5,'second',null,null])
+  assert.deepEqual(await inspect(()=>{
+    const source=globalThis.senseFindSource
+    const a=source.capture()
+    const id=a.paragraphs.at(-1).id
+    const p=document.getElementById('second')
+    p.replaceWith(p.cloneNode(true))
+    const stale=a.resolve(id,0,2)
+    const b=source.capture()
+    document.getElementById('second').hidden=true
+    return [stale===null,b.resolve(id,0,2)===null,b.resolve(b.paragraphs.at(-1).id,0,2)===null,
+      source.capture().paragraphs.length]
+  }),[true,true,true,4])
+  assert.equal(await page('CSS.highlights.has("sensefind-mvp01")'),false)
+  await click(1)
+  assert.match(await status(),/Page changed/)
+  assert.equal(await search('참가자 Sample size'),1)
+  console.log('PASS shared paragraph IDs, headings, hidden text, inline UTF-16 ranges and stale anchors')
+  if(indexTest)await indexTest.run({ui,page,panel,call,search})
+  if(chunks){
+    await call('Target.setAutoAttach',{autoAttach:true,waitForDebuggerOnStart:false,flatten:true},panel.sessionId)
+    await testChunks({page,ui,inspect,call,worker:()=>chunkSession})
+  }
   await call('Target.createTarget',{url:'chrome://version/'})
   await wait(()=>ui('query.value===""'))
   assert.equal(await search('Chrome'),0)
