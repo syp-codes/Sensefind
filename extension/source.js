@@ -3,21 +3,33 @@
   if (globalThis.senseFindSource) return
   const documentKey = crypto.getRandomValues(new Uint32Array(4)).join('-')
   let revision = 1
-  let url = location.href
+  const address = () => location.href.split('#')[0]
+  let url = address()
   const listeners = new Set()
+  let verify, dirty = false, timer
 
   function invalidate() {
     revision++
-    url = location.href
-    for (const notify of listeners) notify()
+    url = address()
+    for (const notify of [...listeners]) notify()
   }
-  const changes = new MutationObserver(invalidate)
+  // Scroll-driven styling can generate many mutations. Coalesce idle checks,
+  // but drain pending records synchronously before resolving any source.
+  const changes = new MutationObserver(() => {
+    if (!verify) return invalidate()
+    dirty = true
+    timer ??= setTimeout(current, 80)
+  })
   changes.observe(document, {
     subtree: true, childList: true, characterData: true, attributes: true,
     attributeFilter: ['hidden','style','class','open','role','contenteditable','aria-level','inert']
   })
   function current() {
-    if (changes.takeRecords().length || location.href !== url) invalidate()
+    clearTimeout(timer)
+    timer = undefined
+    const pending = changes.takeRecords().length || dirty
+    dirty = false
+    if (address() !== url || (pending && !verify?.())) invalidate()
     return revision
   }
 
@@ -33,7 +45,10 @@
   }
 
   function capture({ mapOriginal = false } = {}) {
-    const version = current()
+    return extract(current(), mapOriginal)
+  }
+
+  function extract(version, mapOriginal) {
     const paragraphs = []
     const maps = new Map()
     const headings = []
@@ -132,15 +147,38 @@
       range.setEnd(last.node, last.collapsed ? last.end : last.start + end - last.at)
       return range
     }
-    return { revision: version, paragraphs, resolve,
+    function matches(fresh, skipAuxiliary = false) {
+      const relevant = p => !skipAuxiliary || p.priority !== 2
+      const before = paragraphs.filter(relevant)
+      const after = fresh.paragraphs.filter(relevant)
+      if (after.length !== before.length || (skipAuxiliary && !before.length)) return false
+      return before.every((p,i) => {
+        const q = after[i]
+        const a = maps.get(p.id).raw.runs
+        const b = fresh.nodes(q.id)
+        return p.original === q.original && p.text === q.text &&
+          p.priority === q.priority && p.headingLevel === q.headingLevel &&
+          p.headingPath.length === q.headingPath.length && p.headingPath.every((v,j)=>v===q.headingPath[j]) &&
+          a.length === b.length && a.every((run,j) => run.node === b[j].node && run.at === b[j].at)
+      })
+    }
+    function unchanged() {
+      return mapOriginal && !!document.body && revision === version && matches(extract(version, true))
+    }
+    return { revision: version, paragraphs, resolve, unchanged, matches,
+      nodes: id => maps.get(id).raw.runs,
       resolveOriginal: (id, start, end) => resolve(id, start, end, true) }
   }
 
   globalThis.senseFindSource = {
     capture,
-    subscribe(notify) {
+    subscribe(notify, validate) {
       listeners.add(notify)
-      return () => listeners.delete(notify)
+      if (validate) verify = validate
+      return () => {
+        listeners.delete(notify)
+        if (verify === validate) verify = undefined
+      }
     }
   }
 })()

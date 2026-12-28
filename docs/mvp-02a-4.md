@@ -50,7 +50,7 @@ The repeat chunk comparison measured 2,939.85 ms baseline and 1,036.25 ms optimi
 
 ## Remaining risks and proposed checks
 
-Development stops at this milestone. No follow-on phase or production rollout is authorized.
+This milestone ended with the scoped engineering pass. Sarah subsequently authorized [02A-4B benchmarking](mvp-02a-4b.md) only. Production rollout remains open.
 
 1. Before choosing a backend, compare cold starts, repeated queries, memory pressure and cancellation on longer documents and additional devices. Report per-device distributions. Keep Exact available throughout.
 2. Check source navigation on dynamic pages, including visibility changes and hidden inline elements. Measure unnecessary rebuilds and reject unverified spans.

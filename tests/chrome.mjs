@@ -1,4 +1,6 @@
-// Run from the repository root. No user profile, browser downloads or external pages.
+// Run from the repository root. Only --stability wiki opens a public page.
+import { stabilityAudit } from './stability.mjs'
+const stability=process.argv[2]==='--stability'?process.argv[3]:null
 import { spawn } from 'node:child_process'
 import { resolve } from 'node:path'
 import { readFileSync, mkdirSync, copyFileSync } from 'node:fs'
@@ -6,7 +8,11 @@ import { createServer } from 'node:http'
 import assert from 'node:assert/strict'
 import { audit } from './runtime-audit.mjs'
 import { indexAudit } from './index-audit.mjs'
-const indexTest=process.argv[2]==='--index'?indexAudit(process.argv[3]):null
+import { scaleAudit } from './scale-audit.mjs'
+import { panelAudit } from './panel-audit.mjs'
+const panelTest=process.argv[2]==='--panel'?panelAudit(process.argv[3]):null
+const scale=process.argv[2]==='--scale'
+const indexTest=scale?scaleAudit(...process.argv.slice(3)):process.argv[2]==='--index'?indexAudit(process.argv[3]):null
 import { packageChunks, testChunks } from './chunks.mjs'
 const chunks = process.argv.includes('--chunks') ? packageChunks() : null
 const exact = process.argv.includes('--exact-control') ? 'dist/exact-ab' : null
@@ -19,13 +25,13 @@ if(exact){
 
 const lab = process.argv[2]==='--lab' ? audit(process.argv[3]) : null
 
-const fixture = readFileSync('tests/fixture.html')
+const fixture = readFileSync(stability==='dynamic'?'tests/dynamic.html':'tests/fixture.html')
 const server = createServer((req,res) => {
   res.writeHead(200, {'Content-Type':'text/html;charset=utf-8'})
   res.end(fixture)
 })
 await new Promise(ok => server.listen(0,'127.0.0.1',ok))
-const url = 'http://127.0.0.1:' + server.address().port
+const url = stability==='wiki'?'https://en.wikipedia.org/wiki/Information_retrieval':'http://127.0.0.1:' + server.address().port
 if(process.argv.includes('--fixture')){
   console.log('Synthetic test page:',url,'(Ctrl+C to stop)')
   await new Promise(resolve=>server.once('close',resolve))
@@ -40,7 +46,7 @@ let id=0, buffer=''
 const pending=new Map()
 const network=[],exceptions=[]
 let chunkSession
-const timer=setTimeout(()=>{browser.kill();process.exit(1)},chunks||indexTest?240000:lab?150000:45000)
+const timer=setTimeout(()=>{browser.kill();process.exit(1)},stability?360000:chunks||indexTest||panelTest?240000:lab?150000:45000)
 browser.stderr.on('data',b=>{if(/extension|pipe/i.test(String(b)))console.error(String(b).slice(0,400))})
 browser.stdio[4].setEncoding('utf8')
 browser.stdio[4].on('data',part=>{
@@ -82,17 +88,22 @@ async function attach(targetId){
   return {targetId,sessionId,evaluate}
 }
 async function wait(fn){
-  for(let i=0;i<80;i++){
+  for(let i=0;i<(stability?600:80);i++){
     if(await fn())return
     await new Promise(ok=>setTimeout(ok,50))
   }
   throw Error('condition timed out: '+fn)
 }
-try{
+trial: try{
   console.log((await call('Browser.getVersion')).product)
-  const {id:extension}=await call('Extensions.loadUnpacked',{path:resolve(indexTest?.path??lab?.path??chunks??exact??'extension')})
+  const {id:extension}=await call('Extensions.loadUnpacked',{path:resolve(stability?'dist/index-test':panelTest?.path??indexTest?.path??lab?.path??chunks??exact??'extension')})
   console.log('Loaded',extension)
   const source=await tab(url)
+  if(stability==='wiki'){
+    assert.ok(await source.evaluate('location.href==='+JSON.stringify(url)+' && !!document.querySelector("main, #mw-content-text") && document.body.innerText.length>5000'),'Wikipedia article unavailable')
+    await call('Network.enable',{},source.sessionId)
+    await call('Network.setBlockedURLs',{urls:['http://*','https://*','ws://*','wss://*']},source.sessionId)
+  }
   await wait(async()=> (await call('Target.getTargets')).targetInfos.some(t=>t.url.endsWith('/background.js')))
   const {targetInfos}=await call('Target.getTargets',{filter:[{type:'tab'}]})
   const targetId=targetInfos.find(t=>t.url.startsWith(url)).targetId
@@ -119,6 +130,18 @@ try{
   const manifest=await ui('chrome.runtime.getManifest()')
   assert.deepEqual(manifest.permissions.sort(),['activeTab','scripting','sidePanel'])
   assert.equal(manifest.host_permissions,undefined)
+  if(stability){
+    await stabilityAudit({ui,page,call,wait,stability})
+    if(stability==='dynamic')assert.ok(network.every(u=>new URL(u).origin===url))
+    assert.deepEqual(exceptions,[])
+    break trial
+  }
+  if(scale){
+    await indexTest.run({ui,page,panel,call})
+    assert.deepEqual(network,[])
+    assert.deepEqual(exceptions,[])
+    break trial
+  }
   if(lab)await lab.run({ui,call,search,panel,extension})
   if(process.argv.includes('--timing')){
     await page(`document.body.insertAdjacentHTML('beforeend','<main id="perf">'+
@@ -282,8 +305,13 @@ try{
     await call('Target.setAutoAttach',{autoAttach:true,waitForDebuggerOnStart:false,flatten:true},panel.sessionId)
     await testChunks({page,ui,inspect,call,worker:()=>chunkSession})
   }
+  if(panelTest)await panelTest.run({ui,page,panel,call,search,status})
   await call('Target.createTarget',{url:'chrome://version/'})
   await wait(()=>ui('query.value===""'))
+  if(panelTest){
+    assert.ok(await ui('!list.children.length && cancelSearch.hidden'))
+    await ui('document.querySelector("#exact").click()')
+  }
   assert.equal(await search('Chrome'),0)
   assert.match(await status(),/unavailable/)
   assert.equal(await ui('document.querySelector("p").className'),'error')

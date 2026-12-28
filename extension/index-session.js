@@ -1,5 +1,5 @@
-// Experimental panel API. No automatic activation or Exact dependencies.
-export function createSession(preferred='webgpu') {
+// Experimental panel API. Only an explicit search opens the document port.
+export function createSession(preferred='webgpu', {batchSize=1,notify=()=>{}}={}) {
   let current
   function close(reason='cancelled') {
     const s=current
@@ -10,6 +10,7 @@ export function createSession(preferred='webgpu') {
     s.port?.disconnect()
     s.pending?.reject(Error(reason))
     s.pending=s.snapshot=s.result=null
+    if(reason==='stale')notify({progress:'stale'})
   }
   function fallback(s,error) {
     if(s!==current)return
@@ -25,6 +26,7 @@ export function createSession(preferred='webgpu') {
   function run(s) {
     if(s!==current)return
     if(!s.worker){
+      notify({progress:'loading',device:s.device,fallback:!!s.reason})
       const w=s.worker=new Worker('index-worker.js',{type:'module'})
       w.onerror=e=>{
         e.preventDefault()
@@ -33,13 +35,14 @@ export function createSession(preferred='webgpu') {
       w.onmessage=({data})=>{
         if(s!==current || s.worker!==w)return
         if(data.error)return fallback(s,data.error)
-        if(data.phase){ s.phase=data.phase; return }
+        if(data.phase){ s.phase=data.phase; notify({...data,progress:data.phase}); return }
+        if(data.progress){ notify(data); return }
         s.result=data
         s.port.postMessage(data.hits)
       }
     }
     const {query,k}=s.pending
-    s.worker.postMessage({device:s.device,query,k,revision:s.snapshot.revision,
+    s.worker.postMessage({device:s.device,query,k,batchSize,revision:s.snapshot.revision,
       paragraphs:s.ready ? undefined : s.snapshot.paragraphs})
   }
   async function open(s){
@@ -47,9 +50,13 @@ export function createSession(preferred='webgpu') {
     if(s!==current)return
     if(!tab || !/^https?:/.test(tab.url || ''))throw Error()
     s.tab=tab.id
+    s.windowId=tab.windowId
+    s.address=tab.url.split('#')[0]
     const [frame]=await chrome.scripting.executeScript({target:{tabId:s.tab},files:['source.js','index-source.js']})
     if(s!==current)return
     if(!frame.result)throw Error()
+    await chrome.scripting.insertCSS({target:{tabId:s.tab,documentIds:[frame.documentId]},files:['highlight.css']})
+    if(s!==current)return
     const port=s.port=chrome.tabs.connect(s.tab,{name:'sensefind-index',documentId:frame.documentId})
     port.onDisconnect.addListener(()=>{
       void chrome.runtime.lastError
@@ -57,7 +64,20 @@ export function createSession(preferred='webgpu') {
     })
     port.onMessage.addListener(data=>{
       if(current!==s)return
+      if(data.refresh){
+        if(!s.pending || s.ready || s.phase!=='starting' || s.result)return close('stale')
+        s.worker?.terminate()
+        s.worker=null
+        s.snapshot=data
+        run(s)
+        return
+      }
+      if(Number.isInteger(data.selected)){
+        if(!s.pending)notify(data)
+        return
+      }
       if(!s.snapshot){
+        if(!data.paragraphs.length)return close('empty')
         s.snapshot=data
         run(s)
         return
@@ -84,16 +104,33 @@ export function createSession(preferred='webgpu') {
       else open(s).catch(()=>{if(current===s)close('unavailable')})
     })
   }
+  function select(index,id){
+    if(!current?.ready || current.pending)return
+    try { current.port.postMessage({select:index,id}) } catch { close('stale') }
+  }
+  function clear(){
+    if(current?.pending)close()
+    else if(current) {
+      try { current.port.postMessage({clear:true}) } catch { close('stale') }
+    }
+  }
   const cancel=()=>close()
-  const changed=(id,info)=>{if(id===current?.tab && (info.url||info.status==='loading'))close('stale')}
-  chrome.tabs.onActivated.addListener(cancel)
+  // Chrome reports loading even for fragment changes. The document-bound port
+  // disconnects on reload, including a new document at the same address.
+  const changed=(id,info)=>{
+    if(id===current?.tab && info.url && info.url.split('#')[0]!==current.address)close('stale')
+  }
+  const switched=({tabId,windowId})=>{
+    if(current?.windowId===windowId && current.tab!==tabId)close('stale')
+  }
+  chrome.tabs.onActivated.addListener(switched)
   chrome.tabs.onUpdated.addListener(changed)
   function dispose(){
     close()
-    chrome.tabs.onActivated.removeListener(cancel)
+    chrome.tabs.onActivated.removeListener(switched)
     chrome.tabs.onUpdated.removeListener(changed)
     window.removeEventListener('pagehide',dispose)
   }
   window.addEventListener('pagehide',dispose)
-  return {search,cancel,dispose,get phase(){return current?.phase??'idle'}}
+  return {search,cancel,dispose,select,clear,get phase(){return current?.phase??'idle'}}
 }

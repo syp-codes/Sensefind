@@ -5,6 +5,12 @@ header { background: white; padding: 16px; border-bottom: 1px solid #dce5e4; fon
 header span { background: #00695c; color: white; padding: 1px 10px; border-radius: 10px 10px 2px }
 main, footer { padding: 18px 16px }
 form > label { font-size: 16px; font-weight: 650 }
+fieldset { display: flex; flex-wrap: wrap; gap: 6px 14px; border: 0; padding: 0; margin: 0 0 14px }
+legend { padding: 0; color: #4c6067; font-size: 13px }
+fieldset label { cursor: pointer; padding: 5px 0 }
+input[type=radio] { accent-color: #00695c; margin: 0 3px 0 0; vertical-align: middle }
+fieldset small { color: #00695c; font-weight: 600 }
+#cancel-search { margin-top: 10px; width: 100% }
 input, select, button { color: inherit; font: inherit; border: 1px solid #9eafaf; border-radius: 8px; padding: 8px; background: white }
 input[type=search] { width: 100%; margin: 7px 0 3px; padding: 11px }
 .options { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; font-size: 13px }

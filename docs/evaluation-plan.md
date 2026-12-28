@@ -1,6 +1,14 @@
 # Evaluation plan
 
-Sarah Park accepted [02A-3](mvp-02a-3.md), [02A-3B](mvp-02a-3b.md) and [02A-4](mvp-02a-4.md) as engineering passes within their recorded tests. The ten answerable synthetic queries test integration only. Keep them separate from held-out evaluation. Production readiness, retrieval quality and backend selection remain open. Development is paused at 02A-4. See [remaining risks and proposed checks](mvp-02a-4.md#remaining-risks-and-proposed-checks).
+December 28 closeout · The conditional 02A-5.1 pass covers source navigation and highlighting. Keep the [four open PO findings](mvp-02a-5-1.md#open-product-owner-qa-findings) separate from passed engineering checks. Evaluate no-answer false returns, boilerplate ranking and the Precision/Recall example on development fixtures. Review continuity across tab switches independently of the existing isolation checks.
+
+[02A-5.1](mvp-02a-5-1.md) checks session continuity after repeated selection, synchronous stale-anchor rejection and tab authorization. Track short-passage relevance as an independent quality issue. A correctly restored highlight provides no evidence of retrieval quality.
+
+[02A-5 panel QA](mvp-02a-5.md) checks default Exact access, keyboard navigation to source evidence, ranked Semantic results, progress, cancellation, failure recovery and stale results. Report evidence position separately from navigation success. Panel timings include UI and harness overhead. Keep these smoke results separate from backend-only timings and held-out retrieval metrics.
+
+The subsequent [02A-4B benchmark](mvp-02a-4b.md) measures provider and batch costs on short synthetic paragraphs. Keep failed attempts in reliability counts, compare paired rankings and report cold and warm performance separately. Device-specific recommendations await review. Longer licensed material and user judgments remain open.
+
+Sarah Park accepted [02A-3](mvp-02a-3.md), [02A-3B](mvp-02a-3b.md) and [02A-4](mvp-02a-4.md) as engineering passes within their recorded tests. The ten answerable synthetic queries test integration only. Keep them separate from held-out evaluation. Production readiness, retrieval quality and backend selection remain open. See [remaining risks and proposed checks](mvp-02a-4.md#remaining-risks-and-proposed-checks).
 
 **Proposed protocol.** [EXP-01](embedding-preflight.md#exp-01-observations-on-2026-12-23) covers local inference. [EXP-02A](exp-02a.md) and [EXP-02B](exp-02b.md) provide synthetic scaling and retrieval evidence on one machine. The primary question is whether a reader can locate and verify evidence on one page. Ranking quality, ability to abstain and time to verify are separate outcomes.
 

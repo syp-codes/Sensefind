@@ -11,12 +11,17 @@
   <header><span aria-hidden="true">S</span>SenseFind</header>
   <main>
     <form>
+      <fieldset>
+        <legend>Search mode</legend>
+        <label><input type="radio" name="mode" id="exact" checked> Exact</label>
+        <label><input type="radio" name="mode" id="semantic"> Semantic <small>Experimental</small></label>
+      </fieldset>
       <label for="query">Exact search</label>
       <input id="query" type="search" placeholder="Find text on this page" autofocus
         spellcheck="false" autocomplete="off" maxlength="512" aria-describedby="hint">
       <div class="options">
         <small id="hint">Literal text</small>
-        <label><input type="checkbox" id="match-case"> Match case</label>
+        <label id="case-option"><input type="checkbox" id="match-case"> Match case</label>
       </div>
       <div class="row">
         <label for="limit">Max results</label>
@@ -24,6 +29,7 @@
         <button type="submit">Search</button>
       </div>
     </form>
+    <button type="button" id="cancel-search" hidden>Cancel search</button>
     <p role="status" aria-live="polite">Enter a phrase to find its original context.</p>
     <div id="counts" aria-live="polite"></div>
     <ol aria-label="Matches, main content first"></ol>

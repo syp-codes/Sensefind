@@ -26,8 +26,11 @@ const now = () => performance.now()
 async function encode(input) {
   const output = await pipeline(input,{pooling:'mean',normalize:true})
   const v = output.data
-  if (v.length!==384 || !v.every(Number.isFinite) || Math.abs(Math.hypot(...v)-1)>.001)
-    throw Error('Invalid embedding')
+  const rows=Array.isArray(input)?input.length:1
+  if (v.length!==384*rows || !v.every(Number.isFinite)) throw Error('Invalid embedding')
+  for(let i=0;i<rows;i++){
+    if(Math.abs(Math.hypot(...v.subarray(i*384,(i+1)*384))-1)>.001)throw Error('Invalid norm')
+  }
   return v
 }
 
@@ -43,16 +46,26 @@ async function initialize(device) {
   pipeline=await create('feature-extraction','models',{device,dtype:'fp32',local_files_only:true})
 }
 
-async function build(paragraphs,revision,metrics) {
+async function build(paragraphs,revision,metrics,batch) {
+  postMessage({progress:'chunking'})
   let start=now()
   const chunks=paragraphs.flatMap(p=>chunkParagraph(p,pipeline.tokenizer))
   metrics.chunkMs=now()-start
   start=now()
   const vectors=new Float32Array(chunks.length*384)
-  postMessage({phase:'embedding'})
-  for(const [i,c] of chunks.entries()){
-    if(passageTokens(pipeline.tokenizer,c.text)!==c.tokens || c.tokens>512) throw Error('Token mismatch')
-    vectors.set(await encode('passage: '+c.text),384*i)
+  postMessage({phase:'embedding',done:0,total:chunks.length})
+  let last=now()
+  for(let i=0;i<chunks.length;i+=batch){
+    const inputs=chunks.slice(i,i+batch).map(c=>{
+      if(passageTokens(pipeline.tokenizer,c.text)!==c.tokens || c.tokens>512) throw Error('Token mismatch')
+      return 'passage: '+c.text
+    })
+    vectors.set(await encode(batch===1?inputs[0]:inputs),384*i)
+    const done=i+inputs.length
+    if(done===chunks.length || now()-last>=200){
+      postMessage({progress:'embedding',done,total:chunks.length})
+      last=now()
+    }
   }
   metrics.documentMs=now()-start
   return {revision,chunks,vectors}
@@ -68,7 +81,7 @@ function rank(query,k) {
     .map(({i,score})=>({...index.chunks[i],ordinal:i,score,revision:index.revision}))
 }
 
-self.onmessage=async ({data:{device,revision,paragraphs,query,k}})=>{
+self.onmessage=async ({data:{device,revision,paragraphs,query,k,batchSize}})=>{
   try {
     const metrics={reused:!!index}
     if (!pipeline) {
@@ -79,8 +92,9 @@ self.onmessage=async ({data:{device,revision,paragraphs,query,k}})=>{
     const input='query: '+query
     if (pipeline.tokenizer.encode(input,{add_special_tokens:true}).length>512)
       return postMessage({error:'query too long'})
-    if (!index) index=await build(paragraphs,revision,metrics)
+    if (!index) index=await build(paragraphs,revision,metrics,device==='webgpu'&&batchSize===8?8:1)
     if (index.revision!==revision) return postMessage({error:'stale'})
+    postMessage({progress:'searching'})
     const start=now()
     const hits=rank(await encode(input),k)
     postMessage({hits,metrics:{...metrics,device,queryMs:now()-start,dimension:384,

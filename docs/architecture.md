@@ -1,5 +1,25 @@
 # SenseFind architecture proposal
 
+## ADR-010 · Validate the active source on navigation
+
+2026-12-28 · Sarah Park conditionally accepted same-page source navigation and highlighting under SF-05. SF-01 remains the baseline. SF-02 quality and cross-tab session behavior remain open. Refines invalidation in ADR-004 and ADR-009.
+
+Scroll-linked presentation changes can preserve every indexed span. Compare visible content, section metadata and original DOM node identity before discarding a Semantic snapshot. Coalesce passive checks and drain pending mutations on resolution. A disconnected document port, changed source or genuine tab switch still ends the session. A single pre-index restart may replace a changing auxiliary layout while the primary content stays identical. This adds traversal cost and may repeat model loading. The [event trace](mvp-02a-5-1.md) documents the observed failures.
+
+## ADR-009 · Explicit local Semantic panel session
+
+2026-12-28 · Sarah Park approved experimental UI integration for SF-01, SF-02, SF-04 and SF-05. Implemented with [open QA findings](mvp-02a-5-1.md#open-product-owner-qa-findings). Extends ADR-007. ADR-008 remains a proposal.
+
+Readers can use Exact immediately or explicitly search by meaning in the packaged build. Delay the Semantic module import until submission. Keep one completed index across edits and K changes. Abort pending work on edits and release the session on mode changes, navigation, page invalidation or panel disposal. This prioritizes responsiveness and limits retention at the cost of rebuilding after switching back.
+
+Use WebGPU batches of eight with serial WASM retry after a backend failure. Avoid an automatic size rule while the crossover remains uncertain. Present ranked verbatim passages and section paths. Verify the same document revision, range and text on selection before highlighting. See [panel QA](mvp-02a-5.md).
+
+## ADR-008 · Experimental backend selection
+
+2026-12-28 · Proposed for SF-01, SF-02 and SF-05. Sarah Park conditionally accepted the benchmark. Size-based switching remains unapproved. ADR-007 remains in force.
+
+On the tested short passages, prefer serial WASM for lower memory use and small pages. Consider WebGPU batches of eight for larger pages when memory permits. Compared with a fixed GPU-first policy, this may reduce startup cost for small pages but adds a decision requiring device and token-length evidence. The [02A-4B report](mvp-02a-4b.md) documents failures, the unresolved crossover and independent validation needs. No runtime switch has been implemented.
+
 ## ADR-007 · Ephemeral document index
 
 2026-12-27 · Accepted by Sarah Park as an engineering pass within the documented MVP-02A-4 test scope. Extends ADR-003 through ADR-006 for SF-02, SF-04 and SF-05. SF-01 stays independent. Production backend and distribution remain open.

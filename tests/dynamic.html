@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Research notes</title>
+<link rel="icon" href="data:,">
+<style>
+body {font:18px system-ui;max-width:40em;margin:auto}
+nav {position:sticky;top:0;background:white}
+.active {text-decoration:underline}
+.collapsed {display:none}
+section {padding-top:110vh}
+</style>
+<nav><a href="#intro">Overview</a> · <a href="#contrast">Comparison</a></nav>
+<aside hidden>Latest activity</aside>
+<aside id="drawer">Page tools</aside>
+<main>
+<section id="intro"><h2>Finding relevant documents</h2>
+<p>정보를 <strong>검색하는 방법</strong>에는 키워드 검색과 의미 검색이 있습니다.</p></section>
+<section id="contrast"><h2>Structured records</h2>
+<p>information retrieval과 database의 차이는 관련성 순위와 정형 질의에 있습니다.</p></section>
+<section><p>Information retrieval ranks documents that address a reader's information need.</p></section>
+<section><p>데이터베이스에서는 조건에 맞는 행을 찾습니다.</p></section>
+<section><p>정보를 <strong>검색하는 방법</strong>에는 키워드 검색과 의미 검색이 있습니다.</p></section>
+</main>
+<script>
+let tick=0
+addEventListener('scroll',()=>{
+  tick++
+  document.querySelector('nav').classList.toggle('active')
+  document.querySelector('nav').style.setProperty('--offset',scrollY+'px')
+  document.querySelector('aside').textContent=String(tick)
+  document.querySelector('nav').append(document.createElement('span'))
+  history.replaceState(null,'',scrollY>innerHeight*2?'#contrast':'#intro')
+})
+</script></html>

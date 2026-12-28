@@ -1,10 +1,16 @@
 # SenseFind
 
-**Development stopped at MVP-02A-4.** Sarah Park approved [token-aware chunking](docs/mvp-02a-3.md), [chunking optimization](docs/mvp-02a-3b.md) and the [local document index](docs/mvp-02a-4.md) as engineering passes within their documented tests. The [runtime spike](docs/mvp-02a-1.md) and [source anchors](docs/mvp-02a-2.md) retain conditional passes. Semantic retrieval is available only in the local test harness. Model assets are excluded from Git.
+**December 28, 2026 · MVP-02A-5.1 conditional engineering pass.** Sarah Park accepted same-page source navigation and highlighting within the tested scope. Semantic search quality remains unapproved. See the [navigation report and open QA findings](docs/mvp-02a-5-1.md#open-product-owner-qa-findings).
+
+**MVP-02A-5 · Experimental Semantic panel implemented.** [Install and test the local package](docs/mvp-02a-5.md) from `dist/index-test`. Exact remains the default. Explicit Semantic searches use WebGPU batches of eight with serial WASM fallback. Model assets are excluded from Git. Sarah Park granted the [document-scale benchmark](docs/mvp-02a-4b.md) a conditional engineering pass.
+
+**Open QA findings.** Unanswerable queries can return irrelevant passages. Short fragments and boilerplate can outrank evidence. A Precision/Recall query returned “Log in”. Switching tabs resets the search session.
+
+**Proposed December 29 start · MVP-02A-5.2** — Reproduce the relevance failures and review tab-session behavior before choosing changes. No follow-up work has started.
 
 [EXP-02A scaling measurements](docs/exp-02a.md) cover local synthetic retrieval only. Reader outcomes and backend selection remain open.
 
-**User-facing prototype · MVP-01.1.** [Install and test Exact Search](docs/mvp-01.md) in Chrome. Load only the `extension` directory. The English panel searches HTML locally, ignores case by default and prioritizes article content. Match case is optional. Total and displayed counts are separate. Hybrid remains deferred.
+**Exact without assets.** [Install and test Exact Search](docs/mvp-01.md) from the `extension` directory. This source build explains the local package requirement on Semantic submission. Exact ignores case by default and prioritizes article content. Match case is optional. Total and displayed counts are separate. Hybrid remains deferred.
 
 SenseFind is a proposed Chrome extension for finding evidence on the current webpage. A reader might remember a study discussed sample size but miss the sentence “We enrolled 42 participants” with a literal search. How often this happens and whether readers prefer another search tool remain open questions.
 

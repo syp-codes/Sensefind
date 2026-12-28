@@ -8,6 +8,9 @@ const statusLine = $('[role=status]')
 for (let n = 1; n <= 10; n++) limit.add(new Option(n, n, n === 5, n === 5))
 let connection, active, version = 0
 let styledDocument
+const semantic = $('#semantic')
+const cancelSearch = $('#cancel-search')
+let semanticSession
 
 function message(text, error = false) {
   statusLine.textContent = text
@@ -16,6 +19,8 @@ function message(text, error = false) {
 
 function reset(text = '', error = false) {
   version++
+  cancelSearch.hidden = true
+  list.removeAttribute('aria-busy')
   connection?.disconnect()
   connection = active = null
   list.replaceChildren()
@@ -25,6 +30,75 @@ function reset(text = '', error = false) {
 
 const changed = 'Page changed. Search again to refresh the matches.'
 const denied = 'Page unavailable. Open a regular HTML page and click the SenseFind toolbar icon to allow access.'
+
+function progress(data) {
+  if (!semantic.checked) return
+  if (data.progress === 'stale') return reset(changed, true)
+  if (Number.isInteger(data.selected)) {
+    const button = list.children[data.selected]?.firstChild
+    if (button?.dataset.anchor !== data.id) return
+    list.querySelector('[aria-current]')?.removeAttribute('aria-current')
+    button.setAttribute('aria-current', 'true')
+    return message('Highlighted passage ' + (data.selected + 1) + ' on the page.')
+  }
+  if (data.progress === 'loading') {
+    message(data.fallback ? 'WebGPU unavailable. Loading local model on WASM…' : 'Loading local model on WebGPU…')
+  }
+  if (data.progress === 'chunking') message('Preparing passages…')
+  if (data.progress === 'embedding') message('Indexing passages… ' + data.done + ' of ' + data.total)
+  if (data.progress === 'searching') message('Searching this page…')
+}
+
+async function semanticSearch(current) {
+  if (chrome.runtime.getManifest().content_security_policy.extension_pages.includes("connect-src 'none'")) {
+    return reset('Semantic requires the local model package. Exact is available.', true)
+  }
+  const term = query.value.trim()
+  const k = Number(limit.value)
+  cancelSearch.hidden = false
+  list.setAttribute('aria-busy', 'true')
+  message('Reading this page…')
+  try {
+    if (!semanticSession) {
+      const { createSession } = await import('./index-session.js')
+      if (current !== version) return
+      semanticSession = createSession('webgpu', { batchSize: 8, notify: progress })
+    }
+    const { hits, metrics } = await semanticSession.search(term, k)
+    if (current !== version) return
+    counts.textContent = 'Showing ' + hits.length + ' of ' + metrics.count + ' passages'
+    message('Ranked by meaning · ' + (metrics.device === 'webgpu' ? 'WebGPU' : 'WASM') +
+      (metrics.reused ? ' · Index reused' : ''))
+    hits.forEach((hit, index) => {
+      const li = document.createElement('li')
+      const button = document.createElement('button')
+      const title = document.createElement('b')
+      title.textContent = ['Passage ' + (index + 1), ...hit.headingPath].join(' › ')
+      button.dataset.anchor = hit.id
+      button.append(title, hit.text)
+      button.onclick = () => {
+        if (current === version) semanticSession.select(index, hit.id)
+      }
+      li.append(button)
+      list.append(li)
+    })
+  } catch (e) {
+    if (current !== version) return
+    const errors = {
+      unavailable: denied, stale: changed, empty: 'No readable text on this page.',
+      'query too long': 'Shorten your query and try again.',
+      'missing asset': 'Local model files are missing. Exact is available.',
+      timeout: 'Semantic search timed out. Try Exact or search again.'
+    }
+    reset(errors[e.message] || 'Semantic search failed. Exact is available.', true)
+  } finally {
+    if (current === version) {
+      if (document.activeElement === cancelSearch) query.focus()
+      cancelSearch.hidden = true
+      list.removeAttribute('aria-busy')
+    }
+  }
+}
 
 function receive(data) {
   if (data.error) return reset(data.error, true)
@@ -52,9 +126,11 @@ function receive(data) {
 }
 
 async function search() {
+  semanticSession?.clear()
   reset('Searching…')
   const current = version
   if (!query.value.trim()) return message('Enter text to search.')
+  if (semantic.checked) return semanticSearch(current)
   try {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true })
     if (current !== version) return
@@ -84,14 +160,35 @@ async function search() {
 }
 
 $('form').onsubmit = event => { event.preventDefault(); search() }
-query.oninput = () => reset()
+query.oninput = () => { semanticSession?.clear(); reset() }
+cancelSearch.onclick = () => {
+  semanticSession?.cancel()
+  reset('Search cancelled.')
+  query.focus()
+}
+$('#exact').onchange = semantic.onchange = () => {
+  semanticSession?.dispose()
+  semanticSession = null
+  const enabled = semantic.checked
+  $('#case-option').hidden = enabled
+  $('label[for=query]').textContent = enabled ? 'Semantic search' : 'Exact search'
+  $('#hint').textContent = enabled ? 'Matches by meaning' : 'Literal text'
+  query.placeholder = enabled ? 'Describe what you want to find' : 'Find text on this page'
+  list.setAttribute('aria-label', enabled ? 'Passages ranked by meaning' : 'Matches, main content first')
+  reset(enabled ? 'Search loads the local model. You can switch to Exact anytime.' : 'Enter a phrase to find its original context.')
+}
 limit.onchange = matchCase.onchange = () => { if (query.value.trim()) search() }
-chrome.tabs.onActivated.addListener(async ({ windowId }) => {
-  if ((await chrome.windows.getCurrent()).id === windowId) {
-    query.value = ''
-    reset('Click the SenseFind toolbar icon to search this tab.')
-  }
-})
+let panelTab
+chrome.tabs.query({active:true,currentWindow:true}).then(([tab])=>{panelTab ??= tab?.id})
+async function activated({ windowId, tabId }) {
+  if (tabId === panelTab || (await chrome.windows.getCurrent()).id !== windowId) return
+  if (tabId === panelTab) return
+  panelTab = tabId
+  semanticSession?.cancel()
+  query.value = ''
+  reset('Click the SenseFind toolbar icon to search this tab.')
+}
+chrome.tabs.onActivated.addListener(activated)
 chrome.tabs.onUpdated.addListener((id, info) => {
   if (active === id && (info.status === 'loading' || info.url)) reset(changed, true)
 })

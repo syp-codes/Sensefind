@@ -1,0 +1,15 @@
+if(new URL(location.href).searchParams.get('batch')==='8'){
+    for(let i=0;i<chunks.length;i+=8){
+      const inputs=chunks.slice(i,i+8).map(c=>{
+        if(passageTokens(pipeline.tokenizer,c.text)!==c.tokens || c.tokens>512)throw Error('Token mismatch')
+        return 'passage: '+c.text
+      })
+      const {data}=await pipeline(inputs,{pooling:'mean',normalize:true})
+      if(data.length!==384*inputs.length)throw Error('Batch shape')
+      for(let j=0;j<inputs.length;j++){
+        const v=data.subarray(j*384,(j+1)*384)
+        if(!v.every(Number.isFinite)||Math.abs(Math.hypot(...v)-1)>.001)throw Error('Invalid embedding')
+      }
+      vectors.set(data,384*i)
+    }
+  }
