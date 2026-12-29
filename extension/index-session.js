@@ -26,6 +26,7 @@ export function createSession(preferred='webgpu', {batchSize=1,notify=()=>{}}={}
   function run(s) {
     if(s!==current)return
     if(!s.worker){
+      s.ready=false
       notify({progress:'loading',device:s.device,fallback:!!s.reason})
       const w=s.worker=new Worker('index-worker.js',{type:'module'})
       w.onerror=e=>{
@@ -49,12 +50,15 @@ export function createSession(preferred='webgpu', {batchSize=1,notify=()=>{}}={}
     const [tab]=await chrome.tabs.query({active:true,currentWindow:true})
     if(s!==current)return
     if(!tab || !/^https?:/.test(tab.url || ''))throw Error()
+    if(s.expectedTab!==undefined && tab.id!==s.expectedTab)throw Error()
     s.tab=tab.id
     s.windowId=tab.windowId
     s.address=tab.url.split('#')[0]
     const [frame]=await chrome.scripting.executeScript({target:{tabId:s.tab},files:['source.js','index-source.js']})
     if(s!==current)return
     if(!frame.result)throw Error()
+    s.documentId=frame.documentId
+    if(s.saved && s.saved.documentId!==frame.documentId)return close('stale')
     await chrome.scripting.insertCSS({target:{tabId:s.tab,documentIds:[frame.documentId]},files:['highlight.css']})
     if(s!==current)return
     const port=s.port=chrome.tabs.connect(s.tab,{name:'sensefind-index',documentId:frame.documentId})
@@ -79,6 +83,14 @@ export function createSession(preferred='webgpu', {batchSize=1,notify=()=>{}}={}
       if(!s.snapshot){
         if(!data.paragraphs.length)return close('empty')
         s.snapshot=data
+        if(s.saved){
+          // Revalidate every saved interval through the live document port.
+          if(data.revision!==s.saved.revision)return close('stale')
+          s.result=s.saved
+          s.saved=null
+          port.postMessage(s.result.hits)
+          return
+        }
         run(s)
         return
       }
@@ -89,14 +101,14 @@ export function createSession(preferred='webgpu', {batchSize=1,notify=()=>{}}={}
       s.result=s.pending=null
       s.ready=true
       s.phase='ready'
-      resolve({hits,metrics:{...metrics,reason:s.reason,extractMs:metrics.reused?0:s.snapshot.extractMs,
+      resolve({hits,documentId:s.documentId,revision:s.snapshot.revision,metrics:{...metrics,reason:s.reason,extractMs:metrics.reused?0:s.snapshot.extractMs,
         elapsedMs:performance.now()-start}})
     })
   }
-  async function search(query,k=5){
+  async function search(query,k=5,expectedTab,saved){
     if(typeof query!=='string'||!query.trim()||!Number.isInteger(k)||k<1||k>10)throw Error('invalid input')
     if(current?.pending)close()
-    const s=current??={device:preferred,phase:'starting'}
+    const s=current??={device:preferred,phase:'starting',expectedTab,saved}
     return new Promise((resolve,reject)=>{
       s.pending={query,k,start:performance.now(),resolve,reject}
       s.timer=setTimeout(()=>{if(current===s)close('timeout')},120000)
@@ -121,7 +133,7 @@ export function createSession(preferred='webgpu', {batchSize=1,notify=()=>{}}={}
     if(id===current?.tab && info.url && info.url.split('#')[0]!==current.address)close('stale')
   }
   const switched=({tabId,windowId})=>{
-    if(current?.windowId===windowId && current.tab!==tabId)close('stale')
+    if(current?.windowId===windowId && current.tab!==tabId)close()
   }
   chrome.tabs.onActivated.addListener(switched)
   chrome.tabs.onUpdated.addListener(changed)

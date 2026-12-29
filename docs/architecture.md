@@ -1,5 +1,11 @@
 # SenseFind architecture proposal
 
+## ADR-011 · Keep verified display state per tab
+
+2026-12-29 · Sarah Park authorized experimental implementation for SF-01, SF-02, SF-04 and SF-05. [Chrome checks passed](mvp-02a-5-2.md). Product review pending. Supersedes the tab-switch display reset in ADR-009 and ADR-010.
+
+Readers comparing pages lost their place on every switch. A worker per tab would multiply model memory. Keep completed display data in a panel-local map keyed by tab ID. Release the leaving tab's worker, index and port. Require activeTab access and validate document identity, revision and source spans before redisplay. A subsequent Semantic query pays the index build cost again. Closing a tab removes its entry. Panel disposal ends all sessions.
+
 ## ADR-010 · Validate the active source on navigation
 
 2026-12-28 · Sarah Park conditionally accepted same-page source navigation and highlighting under SF-05. SF-01 remains the baseline. SF-02 quality and cross-tab session behavior remain open. Refines invalidation in ADR-004 and ADR-009.

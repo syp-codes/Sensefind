@@ -27,11 +27,11 @@
           if (group.length >= limit) continue
           const before = (at > 64 ? '…' : '') + text.slice(Math.max(0, at - 64), at)
           const after = text.slice(end, end + 80) + (end + 80 < text.length ? '…' : '')
-          group.push({ id, range, before, matched, after, original: range.toString() })
+          group.push({ id, at, range, before, matched, after, original: range.toString() })
         }
       }
     }
-    return { matches: groups.flat().slice(0, limit), total }
+    return { matches: groups.flat().slice(0, limit), total, revision: snapshot.revision }
   }
 
   let owner
@@ -63,6 +63,8 @@
           total = snapshot.total
           port.postMessage({
             total,
+            revision: snapshot.revision,
+            anchors: matches.map(({ id, at }) => [id, at]),
             results: matches.map(({ before, matched, after }) => ({ before, matched, after }))
           })
           return

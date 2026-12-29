@@ -11,6 +11,9 @@ let styledDocument
 const semantic = $('#semantic')
 const cancelSearch = $('#cancel-search')
 let semanticSession
+// Only completed display results belong here. Workers and live ports stay active-tab only.
+const tabStates = new Map()
+let displayed, panelTab, panelWindow
 
 function message(text, error = false) {
   statusLine.textContent = text
@@ -19,6 +22,7 @@ function message(text, error = false) {
 
 function reset(text = '', error = false) {
   version++
+  displayed = null
   cancelSearch.hidden = true
   list.removeAttribute('aria-busy')
   connection?.disconnect()
@@ -37,6 +41,7 @@ function progress(data) {
   if (Number.isInteger(data.selected)) {
     const button = list.children[data.selected]?.firstChild
     if (button?.dataset.anchor !== data.id) return
+    displayed.selected = data.selected
     list.querySelector('[aria-current]')?.removeAttribute('aria-current')
     button.setAttribute('aria-current', 'true')
     return message('Highlighted passage ' + (data.selected + 1) + ' on the page.')
@@ -49,7 +54,7 @@ function progress(data) {
   if (data.progress === 'searching') message('Searching this page…')
 }
 
-async function semanticSearch(current) {
+async function semanticSearch(current, saved) {
   if (chrome.runtime.getManifest().content_security_policy.extension_pages.includes("connect-src 'none'")) {
     return reset('Semantic requires the local model package. Exact is available.', true)
   }
@@ -64,10 +69,13 @@ async function semanticSearch(current) {
       if (current !== version) return
       semanticSession = createSession('webgpu', { batchSize: 8, notify: progress })
     }
-    const { hits, metrics } = await semanticSession.search(term, k)
+    const result = await semanticSession.search(term, k, panelTab, saved?.result)
     if (current !== version) return
+    const { hits, metrics } = result
+    displayed = { result, selected: saved?.selected }
     counts.textContent = 'Showing ' + hits.length + ' of ' + metrics.count + ' passages'
-    message('Ranked by meaning · ' + (metrics.device === 'webgpu' ? 'WebGPU' : 'WASM') +
+    message(saved ? 'Restored passages · Ranked by meaning' :
+      'Ranked by meaning · ' + (metrics.device === 'webgpu' ? 'WebGPU' : 'WASM') +
       (metrics.reused ? ' · Index reused' : ''))
     hits.forEach((hit, index) => {
       const li = document.createElement('li')
@@ -82,6 +90,7 @@ async function semanticSearch(current) {
       li.append(button)
       list.append(li)
     })
+    if (Number.isInteger(saved?.selected)) list.children[saved.selected]?.firstChild.click()
   } catch (e) {
     if (current !== version) return
     const errors = {
@@ -100,14 +109,19 @@ async function semanticSearch(current) {
   }
 }
 
-function receive(data) {
+function receive(data, documentId, saved) {
   if (data.error) return reset(data.error, true)
   if (Number.isInteger(data.selected)) {
+    displayed.selected = data.selected
     list.querySelector('[aria-current]')?.removeAttribute('aria-current')
     list.children[data.selected]?.firstChild.setAttribute('aria-current', 'true')
     return message('Highlighted match ' + (data.selected + 1) + ' on the page.')
   }
   const { results, total } = data
+  if (saved && (saved.documentId !== documentId || JSON.stringify(saved.result) !== JSON.stringify(data))) {
+    return reset(changed, true)
+  }
+  displayed = { result: data, documentId, selected: saved?.selected }
   counts.textContent = 'Total: ' + total + ' · Showing: ' + results.length
   if (!results.length) return message('No matches on this page.')
   message('Main content first')
@@ -123,24 +137,27 @@ function receive(data) {
     li.append(button)
     list.append(li)
   })
+  if (Number.isInteger(saved?.selected)) list.children[saved.selected]?.firstChild.click()
 }
 
-async function search() {
+async function search(saved) {
   semanticSession?.clear()
   reset('Searching…')
+  displayed = saved
   const current = version
   if (!query.value.trim()) return message('Enter text to search.')
-  if (semantic.checked) return semanticSearch(current)
+  if (semantic.checked) return semanticSearch(current, saved)
   try {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true })
     if (current !== version) return
-    if (!tab || !/^https?:/.test(tab.url || '')) return reset(denied, true)
+    if (!tab || tab.id !== panelTab || !/^https?:/.test(tab.url || '')) return reset(denied, true)
     active = tab.id
     const target = { tabId: active }
     const [frame] = await chrome.scripting.executeScript({ target, files: ['source.js', 'page.js'] })
     if (current !== version) return
     if (!frame.result) return reset('Unsupported page. Search requires a standard HTML document.', true)
     const documentId = frame.documentId
+    if (saved && saved.documentId !== documentId) return reset(changed, true)
     if (styledDocument !== documentId) {
       await chrome.scripting.insertCSS({ target: { ...target, documentIds: [documentId] }, files: ['highlight.css'] })
       styledDocument = documentId
@@ -148,7 +165,7 @@ async function search() {
     if (current !== version) return
     const port = chrome.tabs.connect(active, { name: 'sensefind', documentId })
     connection = port
-    port.onMessage.addListener(data => { if (current === version) receive(data) })
+    port.onMessage.addListener(data => { if (current === version) receive(data, documentId, saved) })
     port.onDisconnect.addListener(() => {
       void chrome.runtime.lastError
       if (current === version) reset(changed, true)
@@ -178,18 +195,44 @@ $('#exact').onchange = semantic.onchange = () => {
   reset(enabled ? 'Search loads the local model. You can switch to Exact anytime.' : 'Enter a phrase to find its original context.')
 }
 limit.onchange = matchCase.onchange = () => { if (query.value.trim()) search() }
-let panelTab
-chrome.tabs.query({active:true,currentWindow:true}).then(([tab])=>{panelTab ??= tab?.id})
+const initialTab = chrome.tabs.query({active:true,currentWindow:true}).then(([tab])=>{
+  panelTab = tab?.id
+  panelWindow = tab?.windowId
+})
 async function activated({ windowId, tabId }) {
-  if (tabId === panelTab || (await chrome.windows.getCurrent()).id !== windowId) return
-  if (tabId === panelTab) return
+  await initialTab
+  if (windowId !== panelWindow || tabId === panelTab) return
+  if (panelTab !== null && panelTab !== undefined) {
+    tabStates.set(panelTab, {
+      query: query.value, semantic: semantic.checked, limit: limit.value,
+      matchCase: matchCase.checked, displayed
+    })
+  }
   panelTab = tabId
-  semanticSession?.cancel()
-  query.value = ''
-  reset('Click the SenseFind toolbar icon to search this tab.')
+  const state = tabStates.get(tabId)
+  tabStates.delete(tabId)
+  query.value = state?.query ?? ''
+  limit.value = state?.limit ?? '5'
+  matchCase.checked = state?.matchCase ?? false
+  $(state?.semantic ? '#semantic' : '#exact').checked = true
+  semantic.onchange()
+  if (!state) return message('Click the SenseFind toolbar icon to search this tab.')
+  if (state.displayed) await search(state.displayed)
 }
 chrome.tabs.onActivated.addListener(activated)
+function forget(tabId) {
+  tabStates.delete(tabId)
+  if (tabId !== panelTab) return
+  panelTab = null
+  semanticSession?.dispose()
+  semanticSession = null
+  query.value = ''
+  reset()
+}
+chrome.tabs.onRemoved.addListener(forget)
+chrome.tabs.onDetached.addListener(forget)
+chrome.tabs.onReplaced.addListener((added, removed) => forget(removed))
 chrome.tabs.onUpdated.addListener((id, info) => {
   if (active === id && (info.status === 'loading' || info.url)) reset(changed, true)
 })
-window.onpagehide = () => reset()
+window.onpagehide = () => { tabStates.clear(); reset() }

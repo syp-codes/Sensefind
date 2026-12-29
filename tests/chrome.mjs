@@ -10,7 +10,8 @@ import { audit } from './runtime-audit.mjs'
 import { indexAudit } from './index-audit.mjs'
 import { scaleAudit } from './scale-audit.mjs'
 import { panelAudit } from './panel-audit.mjs'
-const panelTest=process.argv[2]==='--panel'?panelAudit(process.argv[3]):null
+const tabsTest=process.argv[2]==='--tabs'
+const panelTest=tabsTest?{path:'dist/index-test'}:process.argv[2]==='--panel'?panelAudit(process.argv[3]):null
 const scale=process.argv[2]==='--scale'
 const indexTest=scale?scaleAudit(...process.argv.slice(3)):process.argv[2]==='--index'?indexAudit(process.argv[3]):null
 import { packageChunks, testChunks } from './chunks.mjs'
@@ -130,6 +131,68 @@ trial: try{
   const manifest=await ui('chrome.runtime.getManifest()')
   assert.deepEqual(manifest.permissions.sort(),['activeTab','scripting','sidePanel'])
   assert.equal(manifest.host_permissions,undefined)
+  if(tabsTest){
+    const a=await ui('panelTab')
+    const activate=t=>call('Target.activateTarget',{targetId:t.targetId})
+    const selected=i=>wait(()=>ui('!!list.children['+i+']?.querySelector("[aria-current]")'))
+    const snapshot=()=>ui('[query.value,semantic.checked,limit.value,list.textContent]')
+    const highlight=t=>t.evaluate('Array.from(CSS.highlights.values(),h=>[...h][0].toString())')
+    await ui(`window.started=0;window.live=0;window.Worker=class extends Worker{
+      constructor(...args){super(...args);started++;live++}
+      terminate(){live--;super.terminate()}
+    };semantic.click();query.value="trial";limit.value="3";document.querySelector("form").requestSubmit()`)
+    async function completed(){
+      for(let i=0;i<1200 && await ui('!cancelSearch.hidden');i++)await new Promise(ok=>setTimeout(ok,100))
+      assert.equal(await ui('cancelSearch.hidden'),true)
+    }
+    await completed()
+    assert.equal(await ui('list.children.length'),3,await status())
+    await ui('list.children[0].firstChild.click()')
+    await selected(0)
+    const first=await snapshot(),mark=await highlight(source),workers=await ui('started')
+    assert.equal(mark.length,1)
+    const b=await tab(url+'/b')
+    await wait(()=>ui('panelTab!=='+a))
+    const secondId=await ui('panelTab')
+    assert.equal(await ui('query.value'), '')
+    assert.equal(await search('Alpha trial',4),0)
+    const targets=await call('Target.getTargets',{filter:[{type:'tab'}]})
+    await call('Extensions.triggerAction',{id:extension,targetId:targets.targetInfos.find(t=>t.url===url+'/b').targetId})
+    assert.equal(await search('Alpha trial',4),4,await status())
+    await ui('list.children[1].firstChild.click()')
+    await selected(1)
+    const second=await snapshot()
+    await activate(source)
+    await selected(0)
+    assert.deepEqual(await snapshot(),first)
+    assert.deepEqual(await highlight(source),mark)
+    assert.deepEqual(await ui('[started,live]'),[workers,0])
+    await ui('query.value="Orbit";document.querySelector("form").requestSubmit()')
+    await completed()
+    assert.equal(await ui('list.children.length'),3,await status())
+    assert.equal(await ui('live'),1)
+    await activate(b)
+    await selected(1)
+    assert.deepEqual(await snapshot(),second)
+    assert.deepEqual(await highlight(b),['Alpha trial'])
+    await page('document.querySelector("#first").textContent="edited"')
+    await activate(source)
+    await wait(()=>ui('panelTab==='+a+' && statusLine.textContent.startsWith("Page changed")'))
+    assert.equal(await ui('list.children.length'),0)
+    const before=await b.evaluate('performance.timeOrigin')
+    await call('Page.reload',{},b.sessionId)
+    await wait(()=>b.evaluate('performance.timeOrigin!=='+before+' && document.readyState==="complete"').catch(()=>false))
+    await activate(b)
+    await wait(()=>ui('panelTab==='+secondId+' && statusLine.textContent.startsWith("Page changed")'))
+    assert.equal(await ui('list.children.length'),0)
+    await activate(source)
+    await wait(()=>ui('tabStates.has('+secondId+')'))
+    await call('Target.closeTarget',{targetId:b.targetId})
+    await wait(()=>ui('!tabStates.has('+secondId+')'))
+    assert.deepEqual(exceptions,[])
+    console.log('PASS tab isolation, activation, selections, highlights, worker release, stale revision and close')
+    break trial
+  }
   if(stability){
     await stabilityAudit({ui,page,call,wait,stability})
     if(stability==='dynamic')assert.ok(network.every(u=>new URL(u).origin===url))
