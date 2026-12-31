@@ -11,9 +11,11 @@ import { indexAudit } from './index-audit.mjs'
 import { scaleAudit } from './scale-audit.mjs'
 import { panelAudit } from './panel-audit.mjs'
 import { contentFixture, contentAudit } from './content-audit.mjs'
+import { relevanceAudit } from './relevance-audit.mjs'
+const relevance=process.argv[2]==='--relevance'
 const content=process.argv[2]==='--content'?process.argv[3]:null
 const tabsTest=process.argv[2]==='--tabs'
-const panelTest=tabsTest||content?{path:'dist/index-test'}:process.argv[2]==='--panel'?panelAudit(process.argv[3]):null
+const panelTest=tabsTest||content||relevance?{path:'dist/index-test'}:process.argv[2]==='--panel'?panelAudit(process.argv[3]):null
 const scale=process.argv[2]==='--scale'
 const indexTest=scale?scaleAudit(...process.argv.slice(3)):process.argv[2]==='--index'?indexAudit(process.argv[3]):null
 import { packageChunks, testChunks } from './chunks.mjs'
@@ -34,7 +36,7 @@ const lab = process.argv[2]==='--lab' ? audit(process.argv[3]) : null
 
 const fixture = content?contentFixture(content):readFileSync(stability==='dynamic'?'tests/dynamic.html':'tests/fixture.html')
 const server = createServer((req,res) => {
-  if(content)res.setHeader('Content-Security-Policy',"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'")
+  if(content||relevance)res.setHeader('Content-Security-Policy',"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'")
   res.writeHead(200, {'Content-Type':'text/html;charset=utf-8'})
   res.end(fixture)
 })
@@ -140,6 +142,20 @@ trial: try{
   const manifest=await ui('chrome.runtime.getManifest()')
   assert.deepEqual(manifest.permissions.sort(),['activeTab','scripting','sidePanel'])
   assert.equal(manifest.host_permissions,undefined)
+  if(relevance){
+    const records=await relevanceAudit({ui,page,wait})
+    assert.deepEqual(exceptions,[])
+    assert.ok(network.every(u=>new URL(u).origin===url))
+    const log=records.map(r=>JSON.stringify(r)).join('\n')+'\n'
+    if(process.argv.includes('--record')){
+      writeFileSync('experiments/mvp02a/relevance-v1.jsonl',log,{flag:'wx'})
+    }else{
+      mkdirSync('dist',{recursive:true})
+      writeFileSync('dist/relevance-repeat.jsonl',log)
+    }
+    console.log('PASS paired panel ranks, evidence, navigation, local interactions')
+    break trial
+  }
   if(content){
     await contentAudit({content,ui,page,search,wait})
     assert.deepEqual(exceptions,[])

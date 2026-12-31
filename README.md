@@ -1,5 +1,7 @@
 # SenseFind
 
+**December 31, 2026 · MVP-02A-7 development baseline.** On [four new research briefs](docs/mvp-02a-7.md), Semantic returned direct evidence in the first five results for 42/48 answerable prompts. Including supporting context raised this to 45/48. All 24 unanswered prompts produced results. The 72 prompts represent 24 distinct intents. This evaluation leaves the production pipeline unchanged. Product Owner review is pending.
+
 **December 31, 2026 · MVP-02A-6 implemented.** [Semantic content filtering](docs/mvp-02a-6.md) screens interface passages before local indexing. Exact still searches visible controls. In an offline Wikipedia replay, the filter removed the first-ranked login link. The Korean evaluation question still missed the target paragraph at K=5. Product Owner review is pending.
 
 **December 29, 2026 · MVP-02A-5.2 implemented.** [Tab session regression tests](docs/mvp-02a-5-2.md) passed in Chrome 159. Return to a searched tab in the same open panel to restore its controls, verified results and highlight. A new Semantic query after returning rebuilds the index. Product Owner QA is pending.
