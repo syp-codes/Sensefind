@@ -1,5 +1,7 @@
 # Evaluation plan
 
+The [2027 independent evaluation proposal](2026-engineering-review.md#2027-independent-evaluation-protocol) specifies custody, bilingual human review, the paired A/B comparison and the rules for retiring exposed data. The provisional 36-prompt design represents 12 intents across six families. Sarah must approve the final sample, language-specific guardrails and resource budgets before anyone opens new evaluation results. No independent outcomes are recorded for 2026.
+
 December 31 · [MVP-02A-8](mvp-02a-8.md) compared passage-only, heading, neighboring paragraph and combined inputs under identical 02A-7 labels. Score only the returned target. The two runs are paired repeats of one development set. For independent testing, propose freezing A and B and approving language-specific regression limits before opening any fresh judgments. Keep all four development families out of that evaluation.
 
 December 31 · [MVP-02A-7](mvp-02a-7.md) freezes a paired English, Korean and mixed development baseline at `e1ffa65`. Keep all four briefs, translations and related intents on the development side. Grade every source unit before filtering so missing evidence still counts against recall. Report direct-only coverage alongside grades 1–2, by language pair and intent family. Separate filter losses from low-ranked evidence. Report the number of unanswered prompts with any return. Do not select a rejection rule from this run.

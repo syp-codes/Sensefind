@@ -1,5 +1,7 @@
 # SenseFind
 
+**2026 closeout · Working local prototype.** The [engineering review](docs/2026-engineering-review.md) records the final regression checks, open risks and [proposed independent evaluation](docs/2026-engineering-review.md#2027-independent-evaluation-protocol). Exact is the default. Semantic uses passage-only embeddings and remains experimental. Independent human validation and release approval are outstanding.
+
 **December 31, 2026 · MVP-02A-8 experiment.** [Heading and neighbor comparison](docs/mvp-02a-8.md) used the frozen 02A-7 development set. Adding headings reached 44/48 direct answers within five, versus 42/48 with passage-only embedding. English Hit@1 fell from 12/16 to 9/16. Heading context is a candidate for independent evaluation. The extension still embeds the original passage alone.
 
 **December 31, 2026 · MVP-02A-7 development baseline.** On [four new research briefs](docs/mvp-02a-7.md), Semantic returned direct evidence in the first five results for 42/48 answerable prompts. Including supporting context raised this to 45/48. All 24 unanswered prompts produced results. The 72 prompts represent 24 distinct intents. This evaluation leaves the production pipeline unchanged. Product Owner review is pending.

@@ -12,7 +12,7 @@ A reader opens a paper and asks “sample size랑 연구 한계가 뭐야?” in
 
 ## Proposed scope and acceptance
 
-These checks extend the [discovery stories](product-discovery.md#proposed-mvp-acceptance-tests). All are pending execution.
+These checks extend the [discovery stories](product-discovery.md#proposed-mvp-acceptance-tests). The [2026 verification record](2026-engineering-review.md#closeout-verification) separates exercised engineering checks from outstanding product acceptance.
 
 | ID | Priority | Acceptance test |
 |---|---|---|

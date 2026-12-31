@@ -404,8 +404,12 @@ trial: try{
       source.capture().paragraphs.length]
   }),[true,true,true,4])
   assert.equal(await page('CSS.highlights.has("sensefind-mvp01")'),false)
-  await click(1)
+  // The previous successful click used this same index. Wait for the new error
+  // instead of letting click(1) accept the existing "Highlighted match 2" status.
+  await ui('document.querySelectorAll("li button")[1].click()')
+  await wait(()=>ui('!!document.querySelector("p.error")'))
   assert.match(await status(),/Page changed/)
+  assert.equal(await page('CSS.highlights.has("sensefind-mvp01")'),false)
   assert.equal(await search('참가자 Sample size'),1)
   console.log('PASS shared paragraph IDs, headings, hidden text, inline UTF-16 ranges and stale anchors')
   if(indexTest)await indexTest.run({ui,page,panel,call,search})

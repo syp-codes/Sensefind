@@ -1,12 +1,14 @@
 # Product discovery
 
+**2026 closeout.** Product Owner QA supplied concrete failure cases. No independent reader sessions or comparative task study are recorded. The [2027 priorities](2026-engineering-review.md#2027-product-priorities) propose testing whether bilingual readers verify complete evidence faster than with Ctrl+F. The initial segment, frequency of HTML tasks and demand for controls remain hypotheses.
+
 [EXP-02A scaling measurements](exp-02a.md) cover local synthetic retrieval only. Reader outcomes and backend selection remain open.
 
 **Research question.** Can bilingual readers verify a passage faster when they remember its meaning but lack the source wording?
 
 ## Evidence and audience
 
-The brief describes a plausible failure case. A literal search for “sample size” cannot match “We enrolled 42 participants” alone. This constructed example demonstrates a wording mismatch. We have no observed sessions, frequency estimates or competitive study. Repeated query reformulation, translation friction and difficulty checking AI answers are suspected pain points.
+The brief describes a plausible failure case. A literal search for “sample size” cannot match “We enrolled 42 participants” alone. This constructed example demonstrates a wording mismatch. We have no independent field observations, frequency estimates or competitive study. Repeated query reformulation, translation friction and difficulty checking AI answers are suspected pain points.
 
 Target all web users over time. Begin with bilingual students and document-intensive knowledge workers. Use a freemium model with accounts deferred beyond the MVP. One reading task can exercise terminology, mixed queries and source verification, and students may be accessible for interviews. Recruitment and demand remain uncertain. Researchers may prioritize citation accuracy, while bilingual analysts, PMs, engineers and policy reviewers may face different privacy or document constraints.
 
