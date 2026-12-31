@@ -12,10 +12,12 @@ import { scaleAudit } from './scale-audit.mjs'
 import { panelAudit } from './panel-audit.mjs'
 import { contentFixture, contentAudit } from './content-audit.mjs'
 import { relevanceAudit } from './relevance-audit.mjs'
+import { contextAudit } from './context-audit.mjs'
+const context=process.argv[2]==='--context'
 const relevance=process.argv[2]==='--relevance'
 const content=process.argv[2]==='--content'?process.argv[3]:null
 const tabsTest=process.argv[2]==='--tabs'
-const panelTest=tabsTest||content||relevance?{path:'dist/index-test'}:process.argv[2]==='--panel'?panelAudit(process.argv[3]):null
+const panelTest=context?{path:'dist/context-test'}:tabsTest||content||relevance?{path:'dist/index-test'}:process.argv[2]==='--panel'?panelAudit(process.argv[3]):null
 const scale=process.argv[2]==='--scale'
 const indexTest=scale?scaleAudit(...process.argv.slice(3)):process.argv[2]==='--index'?indexAudit(process.argv[3]):null
 import { packageChunks, testChunks } from './chunks.mjs'
@@ -36,7 +38,7 @@ const lab = process.argv[2]==='--lab' ? audit(process.argv[3]) : null
 
 const fixture = content?contentFixture(content):readFileSync(stability==='dynamic'?'tests/dynamic.html':'tests/fixture.html')
 const server = createServer((req,res) => {
-  if(content||relevance)res.setHeader('Content-Security-Policy',"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'")
+  if(content||relevance||context)res.setHeader('Content-Security-Policy',"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'")
   res.writeHead(200, {'Content-Type':'text/html;charset=utf-8'})
   res.end(fixture)
 })
@@ -56,7 +58,7 @@ let id=0, buffer=''
 const pending=new Map()
 const network=[],exceptions=[]
 let chunkSession
-const timer=setTimeout(()=>{browser.kill();process.exit(1)},stability?360000:chunks||indexTest||panelTest?240000:lab?150000:45000)
+const timer=setTimeout(()=>{browser.kill();process.exit(1)},context?900000:stability?360000:chunks||indexTest||panelTest?240000:lab?150000:45000)
 browser.stderr.on('data',b=>{if(/extension|pipe/i.test(String(b)))console.error(String(b).slice(0,400))})
 browser.stdio[4].setEncoding('utf8')
 browser.stdio[4].on('data',part=>{
@@ -142,6 +144,18 @@ trial: try{
   const manifest=await ui('chrome.runtime.getManifest()')
   assert.deepEqual(manifest.permissions.sort(),['activeTab','scripting','sidePanel'])
   assert.equal(manifest.host_permissions,undefined)
+  if(context){
+    const records=await contextAudit({ui,page,wait,call})
+    assert.deepEqual(exceptions,[])
+    assert.ok(network.every(u=>new URL(u).origin===url))
+    if(records){
+      const record=process.argv.includes('--record')
+      const name=process.argv.includes('--reverse')?'context-reverse-v1':'context-v1'
+      writeFileSync(record?'experiments/mvp02a/'+name+'.jsonl':'dist/context-repeat.jsonl',
+        records.map(row=>JSON.stringify(row)).join('\n')+'\n',{flag:record?'wx':'w'})
+    }
+    break trial
+  }
   if(relevance){
     const records=await relevanceAudit({ui,page,wait})
     assert.deepEqual(exceptions,[])

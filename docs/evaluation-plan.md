@@ -1,5 +1,7 @@
 # Evaluation plan
 
+December 31 · [MVP-02A-8](mvp-02a-8.md) compared passage-only, heading, neighboring paragraph and combined inputs under identical 02A-7 labels. Score only the returned target. The two runs are paired repeats of one development set. For independent testing, propose freezing A and B and approving language-specific regression limits before opening any fresh judgments. Keep all four development families out of that evaluation.
+
 December 31 · [MVP-02A-7](mvp-02a-7.md) freezes a paired English, Korean and mixed development baseline at `e1ffa65`. Keep all four briefs, translations and related intents on the development side. Grade every source unit before filtering so missing evidence still counts against recall. Report direct-only coverage alongside grades 1–2, by language pair and intent family. Separate filter losses from low-ranked evidence. Report the number of unanswered prompts with any return. Do not select a rejection rule from this run.
 
 Rerun `node tests/relevance-report.mjs` for the archived scores. The small pages permit observing every indexed passage at K=10 and verifying that the first five agree with the timed K=5 search. For longer documents, explicitly distinguish full score distributions from censored top lists. Obtain independent bilingual judgments and new document families before release evaluation.

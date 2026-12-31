@@ -25,11 +25,11 @@ export function verifySet(){
 
 // The clock covers the panel's search entry point through DOM population.
 // Run a second K=10 pass after timing to observe every indexed score.
-export async function relevanceAudit({ui,page,wait}){
+export async function relevanceAudit({ui,page,wait,documents=pages,reusePage=false,onCold,onRanked}){
   verifySet()
   const records=[{digest,browser:await ui('navigator.userAgent'),backend:'webgpu',batch:8}]
-  for(const doc of pages){
-    await page(`(()=>{
+  for(const doc of documents){
+    if(!reusePage)await page(`(()=>{
       document.documentElement.lang=${JSON.stringify(doc.lang)}
       document.body.replaceChildren(...${JSON.stringify(doc.units)}.map(([tag,text])=>{
         const el=document.createElement(tag)
@@ -66,6 +66,7 @@ export async function relevanceAudit({ui,page,wait}){
       return {ms:+result.ms.toFixed(3),ranks:hits.map(([i,s])=>[i,+s.toFixed(8)])}
     }
     const cold=await ask(tasks[0],5,false)
+    if(onCold)await onCold()
     const warm=[]
     for(const q of tasks)warm.push(await ask(q,5,true))
     assert.deepEqual(cold.ranks.map(h=>h[0]),warm[0].ranks.map(h=>h[0]))
@@ -83,6 +84,7 @@ export async function relevanceAudit({ui,page,wait}){
     await wait(()=>ui('!!list.querySelector("[aria-current]")'))
     assert.equal(await page('Array.from(CSS.highlights.get("sensefind-semantic")).join("")'),
       doc.units[records.at(-1).ranks[0][0]][1])
+    if(onRanked)await onRanked()
     await ui('document.querySelector("#exact").click()')
     const excluded=doc.units.map((_,i)=>i).filter(i=>!retained.includes(i))
     records.push({page:doc.id,coldMs:cold.ms,excluded})
