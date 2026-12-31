@@ -1,17 +1,19 @@
 // Run from the repository root. Only --stability wiki opens a public page.
 import { stabilityAudit } from './stability.mjs'
 const stability=process.argv[2]==='--stability'?process.argv[3]:null
-import { spawn } from 'node:child_process'
+import { execFileSync, spawn } from 'node:child_process'
 import { resolve } from 'node:path'
-import { readFileSync, mkdirSync, copyFileSync } from 'node:fs'
+import { readFileSync, mkdirSync, copyFileSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import assert from 'node:assert/strict'
 import { audit } from './runtime-audit.mjs'
 import { indexAudit } from './index-audit.mjs'
 import { scaleAudit } from './scale-audit.mjs'
 import { panelAudit } from './panel-audit.mjs'
+import { contentFixture, contentAudit } from './content-audit.mjs'
+const content=process.argv[2]==='--content'?process.argv[3]:null
 const tabsTest=process.argv[2]==='--tabs'
-const panelTest=tabsTest?{path:'dist/index-test'}:process.argv[2]==='--panel'?panelAudit(process.argv[3]):null
+const panelTest=tabsTest||content?{path:'dist/index-test'}:process.argv[2]==='--panel'?panelAudit(process.argv[3]):null
 const scale=process.argv[2]==='--scale'
 const indexTest=scale?scaleAudit(...process.argv.slice(3)):process.argv[2]==='--index'?indexAudit(process.argv[3]):null
 import { packageChunks, testChunks } from './chunks.mjs'
@@ -21,13 +23,18 @@ if(exact){
   mkdirSync(exact,{recursive:true})
   for(const file of ['background.js','manifest.json','page.js','panel.html','panel.css','panel.js','highlight.css'])
     copyFileSync('extension/'+file,exact+'/'+file)
-  copyFileSync(process.argv.includes('--02a2')?'tests/baselines/source-02a2.js':'extension/source.js',exact+'/source.js')
+  if(process.argv.includes('--02a52')){
+    writeFileSync(exact+'/source.js',execFileSync('git',['show','88ed4a8:extension/source.js']))
+  }else{
+    copyFileSync(process.argv.includes('--02a2')?'tests/baselines/source-02a2.js':'extension/source.js',exact+'/source.js')
+  }
 }
 
 const lab = process.argv[2]==='--lab' ? audit(process.argv[3]) : null
 
-const fixture = readFileSync(stability==='dynamic'?'tests/dynamic.html':'tests/fixture.html')
+const fixture = content?contentFixture(content):readFileSync(stability==='dynamic'?'tests/dynamic.html':'tests/fixture.html')
 const server = createServer((req,res) => {
+  if(content)res.setHeader('Content-Security-Policy',"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'")
   res.writeHead(200, {'Content-Type':'text/html;charset=utf-8'})
   res.end(fixture)
 })
@@ -100,6 +107,8 @@ trial: try{
   const {id:extension}=await call('Extensions.loadUnpacked',{path:resolve(stability?'dist/index-test':panelTest?.path??indexTest?.path??lab?.path??chunks??exact??'extension')})
   console.log('Loaded',extension)
   const source=await tab(url)
+  if(content)await call('Emulation.setDeviceMetricsOverride',
+    {width:1280,height:900,deviceScaleFactor:1,mobile:false},source.sessionId)
   if(stability==='wiki'){
     assert.ok(await source.evaluate('location.href==='+JSON.stringify(url)+' && !!document.querySelector("main, #mw-content-text") && document.body.innerText.length>5000'),'Wikipedia article unavailable')
     await call('Network.enable',{},source.sessionId)
@@ -131,6 +140,12 @@ trial: try{
   const manifest=await ui('chrome.runtime.getManifest()')
   assert.deepEqual(manifest.permissions.sort(),['activeTab','scripting','sidePanel'])
   assert.equal(manifest.host_permissions,undefined)
+  if(content){
+    await contentAudit({content,ui,page,search,wait})
+    assert.deepEqual(exceptions,[])
+    assert.ok(network.every(u=>new URL(u).origin===url))
+    break trial
+  }
   if(tabsTest){
     const a=await ui('panelTab')
     const activate=t=>call('Target.activateTarget',{targetId:t.targetId})

@@ -1,5 +1,15 @@
 # SenseFind architecture proposal
 
+## ADR-012 · Screen Semantic passages before indexing
+
+2026-12-31 · Sarah Park authorized MVP-02A-6 implementation for SF-01, SF-02, SF-04 and SF-05. [Development evidence and limitations](mvp-02a-6.md) await product review. Extends ADR-004, ADR-007, ADR-010 and ADR-011. Existing ranking and rejection decisions remain in force.
+
+Readers seeking research evidence could receive authentication links. A minimum length would lose short facts. Removing controls after Top-K could leave fewer results even with eligible evidence available. Instead, assign IDs in the full extraction order and apply a Semantic-only eligibility check at paragraph boundaries before updating heading metadata or transferring candidates to the worker. Exact bypasses the check. Keep original text and offsets intact in mixed prose.
+
+Navigation landmarks, controls, site-level chrome and structurally identified link groups provide signals. English and Korean action labels require markup context. Preserve ordinary lists, citations, article sections and data tables. Ambiguous markup can still cause false exclusions or leave distractions. An empty candidate set follows the existing empty-document path. No query-dependent rejection is enabled.
+
+Use the same policy for initial capture, refresh, mutation checks and restored tabs. Retain one range when its text agrees with the quote. For hidden intervening text, verify the concatenated visible ranges over the same UTF-16 interval and highlight them together. Reject stale revisions and mismatches. This costs extra DOM work on fragmented passages.
+
 ## ADR-011 · Keep verified display state per tab
 
 2026-12-29 · Sarah Park authorized experimental implementation for SF-01, SF-02, SF-04 and SF-05. [Chrome checks passed](mvp-02a-5-2.md). Product review pending. Supersedes the tab-switch display reset in ADR-009 and ADR-010.

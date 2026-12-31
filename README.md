@@ -1,12 +1,14 @@
 # SenseFind
 
+**December 31, 2026 · MVP-02A-6 implemented.** [Semantic content filtering](docs/mvp-02a-6.md) screens interface passages before local indexing. Exact still searches visible controls. In an offline Wikipedia replay, the filter removed the first-ranked login link. The Korean evaluation question still missed the target paragraph at K=5. Product Owner review is pending.
+
 **December 29, 2026 · MVP-02A-5.2 implemented.** [Tab session regression tests](docs/mvp-02a-5-2.md) passed in Chrome 159. Return to a searched tab in the same open panel to restore its controls, verified results and highlight. A new Semantic query after returning rebuilds the index. Product Owner QA is pending.
 
 **December 28, 2026 · MVP-02A-5.1 conditional engineering pass.** Sarah Park accepted same-page source navigation and highlighting within the tested scope. Semantic search quality remains unapproved. See the [navigation report and open QA findings](docs/mvp-02a-5-1.md#open-product-owner-qa-findings).
 
 **MVP-02A-5 · Experimental Semantic panel implemented.** [Install and test the local package](docs/mvp-02a-5.md) from `dist/index-test`. Exact remains the default. Explicit Semantic searches use WebGPU batches of eight with serial WASM fallback. Model assets are excluded from Git. Sarah Park granted the [document-scale benchmark](docs/mvp-02a-4b.md) a conditional engineering pass.
 
-**Open QA findings.** Unanswerable queries can return irrelevant passages. Short fragments and boilerplate can outrank evidence. A Precision/Recall query returned “Log in”.
+**Open QA findings.** Unanswerable queries still return passages. Short topical fragments can outrank explanatory evidence. Recheck the original Precision/Recall task on live pages and validate filtering on independent documents before drawing broader conclusions.
 
 [EXP-02A scaling measurements](docs/exp-02a.md) cover local synthetic retrieval only. Reader outcomes and backend selection remain open.
 

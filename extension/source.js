@@ -44,12 +44,63 @@
     return runs[lo]
   }
 
-  function capture({ mapOriginal = false } = {}) {
-    return extract(current(), mapOriginal)
+  // Decide on complete source runs. Never splice controls out of a quotation.
+  const actions = /^(?:log\s*(?:in|out)|sign\s*(?:in|out|up)|create (?:an )?account|edit|로그인|로그아웃|회원\s*가입|편집)$/iu
+  const linkSection = /^(?:external links|related (?:links|sites)|useful links|외부 링크|관련 (?:링크|사이트))$/iu
+  const editRequest = /^(?:(?:edit|improve) this (?:page|article)|이 (?:페이지|문서) 편집)$/iu
+
+  function isInterface(runs, section, heading) {
+    let control = false
+    // Restrict an edit request to its own paragraph, even inside layout tables.
+    const layout = runs[0].node.parentElement.closest('table[role="presentation"],table[role="none"]')
+    if (layout && !layout.querySelector('th,caption,cite,blockquote') &&
+        runs.some(({node})=>editRequest.test(node.parentElement.closest('a')?.textContent.trim()))) return true
+    for (const {node} of runs) {
+      if (!node.data.trim()) continue
+      const el = node.parentElement
+      if (el.closest('nav,menu,[role="navigation"],[role="doc-toc"],[role="toolbar"],' +
+          '[role="menu"],[role="menubar"],[role="menuitem"],[role="search"],[role="tablist"]') ||
+          (!heading && el.closest('button,[role="button"]'))) {
+        control = true
+        continue
+      }
+      const region = el.closest('main,article,section,[role="main"],[role="article"],header,footer,[role="banner"],[role="contentinfo"]')
+      if (region?.matches('header,footer,[role="banner"],[role="contentinfo"]') &&
+          !region.parentElement?.closest('main,article,section,[role="main"],[role="article"]') &&
+          !el.closest('h1,h2,h3,h4,h5,h6,[role="heading"],table,cite,blockquote')) {
+        control = true
+        continue
+      }
+      const link = el.closest('a,[role="link"]')
+      if (link && actions.test(link.textContent.trim())) {
+        control = true
+        continue
+      }
+      // A stand-alone resource link is different from a citation or a list with commentary.
+      if (!heading && link && linkSection.test(section) && link.closest('li') &&
+          !link.closest('cite,blockquote,table,[role="doc-bibliography"],[role="doc-biblioref"]') &&
+          !/\b(?:doi|isbn|pmid)\b/iu.test(link.textContent)) {
+        control = true
+        continue
+      }
+      if (link?.nextElementSibling?.matches('ul,ol') &&
+          /^(categories|tags|카테고리|태그)$/iu.test(link.textContent.trim())) {
+        control = true
+        continue
+      }
+      // Separators around a row of controls do not make it prose.
+      if (!/^[\s:·|•/()[\]–—-]+$/u.test(node.data)) return false
+    }
+    return control
   }
 
-  function extract(version, mapOriginal) {
+  function capture({ mapOriginal = false, semantic = false } = {}) {
+    return extract(current(), mapOriginal || semantic, semantic)
+  }
+
+  function extract(version, mapOriginal, semantic) {
     const paragraphs = []
+    let sourceCount = 0
     const maps = new Map()
     const headings = []
     let text = '', original = '', runs = []
@@ -57,22 +108,26 @@
     let group = 1, level = 0
     function flush() {
       if (text.trim()) {
-        const id = documentKey + ':' + version + ':' + paragraphs.length
-        if (level) {
-          headings.length = level - 1
-          headings.push(text.trim())
-        }
-        paragraphs.push({
-          id, text, original, priority: Math.min(group, 2), headingLevel: level,
-          headingPath: headings.filter(Boolean)
-        })
-        const entry = { runs, length: text.length }
-        if (mapOriginal) entry.raw = { runs: originals, length: original.length }
-        maps.set(id, entry)
+        // Allocate before filtering so Exact and Semantic share paragraph IDs.
+        const id = documentKey + ':' + version + ':' + sourceCount++
+        if (!semantic || !isInterface(originals, headings.at(-1), level)) record(id)
       }
       text = original = ''
       runs = []
       if (mapOriginal) originals = []
+    }
+    function record(id) {
+      if (level) {
+        headings.length = level - 1
+        headings.push(text.trim())
+      }
+      paragraphs.push({
+        id, text, original, priority: Math.min(group, 2), headingLevel: level,
+        headingPath: headings.filter(Boolean)
+      })
+      const entry = { runs, length: text.length }
+      if (mapOriginal) entry.raw = { runs: originals, length: original.length }
+      maps.set(id, entry)
     }
 
     function append(node, preserve) {
@@ -156,16 +211,35 @@
         const q = after[i]
         const a = maps.get(p.id).raw.runs
         const b = fresh.nodes(q.id)
-        return p.original === q.original && p.text === q.text &&
+        return (skipAuxiliary || p.id === q.id) && p.original === q.original && p.text === q.text &&
           p.priority === q.priority && p.headingLevel === q.headingLevel &&
           p.headingPath.length === q.headingPath.length && p.headingPath.every((v,j)=>v===q.headingPath[j]) &&
           a.length === b.length && a.every((run,j) => run.node === b[j].node && run.at === b[j].at)
       })
     }
     function unchanged() {
-      return mapOriginal && !!document.body && revision === version && matches(extract(version, true))
+      return mapOriginal && !!document.body && revision === version && matches(extract(version, true, semantic))
     }
-    return { revision: version, paragraphs, resolve, unchanged, matches,
+    // A single DOM Range can include hidden descendants between visible text nodes.
+    // Keep the same UTF-16 interval and verify each visible run in that case.
+    function verifiedRanges(id, start, end, quote) {
+      const whole = resolve(id, start, end, true)
+      if (!whole || end - start !== quote.length) return null
+      if (whole.toString() === quote) return [whole]
+      const { runs } = maps.get(id).raw
+      const ranges = []
+      for (const {node, at} of runs) {
+        const from = Math.max(start, at), to = Math.min(end, at + node.length)
+        if (from >= to) continue
+        if (!node.isConnected) return null
+        const range = new Range()
+        range.setStart(node, from - at)
+        range.setEnd(node, to - at)
+        ranges.push(range)
+      }
+      return ranges.join('') === quote ? ranges : null
+    }
+    return { revision: version, paragraphs, resolve, unchanged, matches, verifiedRanges,
       nodes: id => maps.get(id).raw.runs,
       resolveOriginal: (id, start, end) => resolve(id, start, end, true) }
   }

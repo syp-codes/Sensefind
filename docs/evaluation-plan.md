@@ -1,5 +1,9 @@
 # Evaluation plan
 
+December 31 · [MVP-02A-6](mvp-02a-6.md) compares the complete visible candidate set with Semantic filtering on a synthetic fixture and a pinned offline article. Treat both as exposed development cases. Compare at K=5 with fixed E5, chunking and ranking. Record source IDs, direct evidence versus context, excluded candidates, retained short evidence, indexing stages and execution order. Verify original UTF-16 spans, tab restoration and the independent Exact path. Evaluate no-answer false returns separately.
+
+Before a broader quality decision, label useful and disposable passages on fresh page families, including short definitions, linked citations, research tables, multilingual menus and unconventional markup. Report evidence lost before ranking by language and element type. Compare paired retrieval metrics with an unchanged candidate baseline. Keep no-answer calibration separate from content eligibility and protect held-out pages.
+
 December 28 closeout · The conditional 02A-5.1 pass covers source navigation and highlighting. Keep the [four open PO findings](mvp-02a-5-1.md#open-product-owner-qa-findings) separate from passed engineering checks. Evaluate no-answer false returns, boilerplate ranking and the Precision/Recall example on development fixtures. Review continuity across tab switches independently of the existing isolation checks.
 
 [02A-5.1](mvp-02a-5-1.md) checks session continuity after repeated selection, synchronous stale-anchor rejection and tab authorization. Track short-passage relevance as an independent quality issue. A correctly restored highlight provides no evidence of retrieval quality.

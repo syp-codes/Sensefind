@@ -8,7 +8,7 @@
     if(port.name!=='sensefind-index' || port.sender.id!==chrome.runtime.id) return
     const source=globalThis.senseFindSource
     const start=performance.now()
-    let snapshot=source.capture({mapOriginal:true})
+    let snapshot=source.capture({semantic:true})
     const url=location.href.split('#')[0]
     const key='sensefind-semantic'
     let hits=[],highlight
@@ -25,7 +25,7 @@
       if(canRefresh && document.body && location.href.split('#')[0]===url){
         canRefresh=false
         const t=performance.now()
-        const next=source.capture({mapOriginal:true})
+        const next=source.capture({semantic:true})
         if(snapshot.matches(next,true)){
           snapshot=next
           release=source.subscribe(invalidated,snapshot.unchanged)
@@ -40,8 +40,7 @@
     port.onDisconnect.addListener(()=>{clear();release()})
     function resolve(hit){
       if(!hit || hit.revision!==snapshot.revision || location.href.split('#')[0]!==url)return null
-      const r=snapshot.resolveOriginal(hit.paragraphId,hit.start,hit.end)
-      return r && r.toString()===hit.text ? r : null
+      return snapshot.verifiedRanges(hit.paragraphId,hit.start,hit.end,hit.text)
     }
     port.onMessage.addListener(data=>{
       canRefresh=false
@@ -49,11 +48,13 @@
       if(data?.clear){ hits=[]; return }
       if(Number.isInteger(data?.select)){
         const hit=hits[data.select]
-        const r=resolve(hit)
+        const ranges=resolve(hit)
         // resolve() also drains mutations queued in the current task.
         if(closed)return
-        if(!r || data.id!==hit.id || !r.getClientRects().length)return port.postMessage({ok:false})
-        highlight=new Highlight(r)
+        const r=ranges?.find(span=>span.getClientRects().length)
+        if(!r || data.id!==hit.id)return port.postMessage({ok:false})
+        highlight=new Highlight()
+        for(const span of ranges)highlight.add(span)
         CSS.highlights.set(key,highlight)
         r.startContainer.parentElement.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'})
         const rect=r.getBoundingClientRect()
