@@ -13,7 +13,9 @@ import { panelAudit } from './panel-audit.mjs'
 import { contentFixture, contentAudit } from './content-audit.mjs'
 import { relevanceAudit } from './relevance-audit.mjs'
 import { contextAudit } from './context-audit.mjs'
-const context=process.argv[2]==='--context'
+const paired=process.argv[2]==='--paired'
+const context=paired||process.argv[2]==='--context'
+const study=paired ? await import('./paired.mjs').then(m=>m.prepare(process.argv.slice(3))) : null
 const relevance=process.argv[2]==='--relevance'
 const content=process.argv[2]==='--content'?process.argv[3]:null
 const tabsTest=process.argv[2]==='--tabs'
@@ -144,6 +146,13 @@ trial: try{
   const manifest=await ui('chrome.runtime.getManifest()')
   assert.deepEqual(manifest.permissions.sort(),['activeTab','scripting','sidePanel'])
   assert.equal(manifest.host_permissions,undefined)
+  if(paired){
+    const rows=await study.run({ui,page,wait,call})
+    assert.deepEqual(exceptions,[])
+    assert.ok(network.every(u=>new URL(u).origin===url))
+    study.finish(rows)
+    break trial
+  }
   if(context){
     const records=await contextAudit({ui,page,wait,call})
     assert.deepEqual(exceptions,[])

@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Evidence review</title>
+<style>
+body{font:16px/1.55 system-ui;margin:1rem auto;max-width:95%;color:#172339}
+main{display:grid;grid-template-columns:minmax(20rem,2fr) 3fr;gap:2rem}
+section{height:79vh;overflow:auto;padding:0 1rem}
+button,select,input,textarea{font:inherit;margin:.3rem;padding:.3rem}
+textarea{display:block;width:92%}p,li,summary{overflow-wrap:anywhere}
+article{padding:.4rem;border-bottom:1px solid #ccc}strong,small{color:#27538c}
+@media(max-width:800px){main{display:block}section{height:auto}}
+</style>
+<h1>Evidence review</h1>
+<label>Reviewer alias <input id="alias" autocomplete="off"></label>
+<button id="save">Export local JSON</button>
+<label>Resume your file <input type="file" id="resume" accept=".json"></label>
+<main><section aria-label="Judgments">
+<label>Intent <select id="task"></select></label>
+<div id="prompts"></div>
+<label><input type="checkbox" id="equivalent">All three questions ask the same thing naturally.</label>
+<p><label>Answerability <select id="answer"><option value="">Undecided</option><option value="present">Answerable</option><option value="absent">Unanswerable</option></select></label></p>
+<p>Highlight a minimal span in any source block, then choose Add below that block. Use the same fact ID for equivalent evidence. Record separate facts separately.</p>
+<label>Grade <select id="grade"><option value="2">2 Direct evidence</option><option value="1">1 Supporting context</option></select></label>
+<label>Evidence language <select id="lang"><option>en</option><option>ko</option><option>mixed</option></select></label>
+<label>Fact ID <input id="fact" size="8"></label>
+<ol id="marks"></ol>
+<label>Notes, absence rationale, ambiguity or missing source material<textarea id="notes"></textarea></label>
+<label><input type="checkbox" id="complete">I read all blocks. All unmarked text is grade 0 (irrelevant).</label>
+<label>Adjudicator only — disagreement and resolution<textarea id="resolution"></textarea></label>
+<p>Export before leaving. There is no autosave. Keep files on this device.</p>
+</section>
+<section id="source" aria-label="Complete scoped source" tabindex="0"></section></main>
+<script>
+const {docs,dataset}=/*DATA*/
+const el=id=>document.getElementById(id)
+function add(parent,tag,text){
+  const node=document.createElement(tag)
+  node.textContent=text
+  parent.append(node)
+  return node
+}
+let labels={}, current
+for(const d of docs)for(const [i] of d.tasks.entries()){
+  const id=d.id+'-'+(i+1)
+  add(el('task'),'option',id).value=id
+}
+function showMarks(){
+  el('marks').replaceChildren()
+  current.spans.forEach((s,i)=>{
+    const li=add(el('marks'),'li','P'+s.unit+' ['+s.start+', '+s.end+') · '+s.lang+' · grade '+s.grade+' · '+s.fact+' — '+s.quote)
+    add(li,'button','Remove').onclick=()=>{current.spans.splice(i,1);current.complete=false;el('complete').checked=false;showMarks()}
+  })
+}
+function render(){
+  const id=el('task').value
+  const [family,index]=id.split('-')
+  const d=docs.find(x=>x.id===family)
+  current=labels[id]??={spans:[],notes:'',answer:'',complete:false,equivalent:false,resolution:''}
+  for(const key of ['answer','notes','resolution','complete','equivalent']){
+    const field=el(key),prop=field.type==='checkbox'?'checked':'value'
+    field[prop]=current[key]
+    field.oninput=()=>current[key]=field[prop]
+  }
+  el('prompts').replaceChildren()
+  d.tasks[index-1].forEach((q,i)=>add(el('prompts'),'p',id+'-'+['en','ko','mixed'][i]+' · '+q))
+  const root=el('source')
+  root.replaceChildren()
+  add(root,'h2',family+' · '+d.units.length+' source blocks')
+  add(root,'p',d.attribution+' · '+d.captured+' · Normalized headings and prose only')
+  for(const s of d.sources)add(root,'p',s.url+' · SHA-256 '+s.revision)
+  let range
+  document.onselectionchange=()=>{
+    const selection=getSelection()
+    if(selection.rangeCount&&!selection.isCollapsed&&root.contains(selection.anchorNode))
+      range=selection.getRangeAt(0).cloneRange()
+  }
+  d.units.forEach(([tag,text],unit)=>{
+    const box=add(root,'article','')
+    add(box,'small','P'+unit+' · '+tag)
+    const line=add(box,tag==='p'?'p':'strong',text)
+    const button=add(box,'button','Add P'+unit)
+    button.onclick=()=>{
+      const fact=el('fact').value.trim()
+      if(!fact||!range||range.startContainer!==line.firstChild||range.endContainer!==line.firstChild||!range.toString().trim())
+        return alert('Enter a fact ID and select text inside this block.')
+      current.spans.push({unit,start:range.startOffset,end:range.endOffset,quote:range.toString(),
+        grade:Number(el('grade').value),lang:el('lang').value,fact})
+      current.complete=el('complete').checked=false
+      showMarks()
+    }
+  })
+  showMarks()
+  root.scrollTop=0
+}
+el('task').onchange=render
+el('save').onclick=()=>{
+  const data={dataset,labels,reviewer:el('alias').value}
+  const a=document.createElement('a')
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}))
+  a.download='review.json'
+  a.click()
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+}
+el('resume').onchange=async e=>{
+  const r=JSON.parse(await e.target.files[0].text())
+  if(r.dataset!==dataset)return alert('Wrong document revision')
+  if(!confirm('Replace current judgments with the selected file?'))return
+  labels=r.labels
+  el('alias').value=r.reviewer
+  render()
+}
+render()
+</script></html>

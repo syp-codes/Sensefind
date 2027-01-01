@@ -24,7 +24,10 @@ const worker='index-worker.js'
 insert(worker,'let pipeline, index',`import { encoder, checkBudget } from './context-input.js'
 const strategy = new URL(location.href).searchParams.get('variant')
 let pipeline, index`)
-insert(worker,'const vectors=new Float32Array',`const embedInput=encoder(paragraphs,pipeline.tokenizer,strategy,metrics)
+insert(worker,'const vectors=new Float32Array',`if(new URL(location.href).searchParams.has('paired')){
+    metrics.targets=chunks.map(c=>[Number(c.paragraphId.split(':').at(-1)),c.start,c.end])
+  }
+  const embedInput=encoder(paragraphs,pipeline.tokenizer,strategy,metrics)
   const vectors=new Float32Array`)
 insert(worker,"return 'passage: '+c.text",'return embedInput(c)')
 insert(worker,"const input='query: '+query",`if(strategy==='check')return postMessage({ok:checkBudget(pipeline.tokenizer)})

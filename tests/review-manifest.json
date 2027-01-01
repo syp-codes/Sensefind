@@ -1,0 +1,87 @@
+{
+  "protocol": "SF-2027-01-01-v1",
+  "baseline": "e82d299a8312234898b54454e1b0d5e35ee3422c",
+  "datasetSHA256": "e7c449c46844e3452c44a23a2814cebf5ecea17e88cf1f2a46b97a69b9a4f7d4",
+  "status": "candidate only; independent review and reuse clearance outstanding",
+  "variants": [
+    "en",
+    "ko",
+    "mixed"
+  ],
+  "families": [
+    {
+      "id": "F1",
+      "lang": "en",
+      "category": "article",
+      "units": 70,
+      "intents": [
+        "F1-1",
+        "F1-2"
+      ],
+      "order": "AB"
+    },
+    {
+      "id": "F2",
+      "lang": "en",
+      "category": "article",
+      "units": 74,
+      "intents": [
+        "F2-1",
+        "F2-2"
+      ],
+      "order": "BA"
+    },
+    {
+      "id": "F3",
+      "lang": "ko",
+      "category": "research",
+      "units": 55,
+      "intents": [
+        "F3-1",
+        "F3-2"
+      ],
+      "order": "AB"
+    },
+    {
+      "id": "F4",
+      "lang": "ko",
+      "category": "research",
+      "units": 140,
+      "intents": [
+        "F4-1",
+        "F4-2"
+      ],
+      "order": "BA"
+    },
+    {
+      "id": "F5",
+      "lang": "mul",
+      "category": "academic documentation",
+      "units": 229,
+      "intents": [
+        "F5-1",
+        "F5-2"
+      ],
+      "order": "AB"
+    },
+    {
+      "id": "F6",
+      "lang": "mul",
+      "category": "academic documentation",
+      "units": 55,
+      "intents": [
+        "F6-1",
+        "F6-2"
+      ],
+      "order": "BA"
+    }
+  ],
+  "model": "multilingual-e5-small FP32",
+  "device": "webgpu",
+  "batch": 8,
+  "overlap": 0,
+  "maxTokens": 512,
+  "depth": 10,
+  "primary": "paired Direct@5 change B minus A on answerable intents",
+  "promotion": false
+}

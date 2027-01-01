@@ -1,5 +1,7 @@
 # Evaluation plan
 
+January 1, 2027 · [MVP-02A-9A protocol v1](mvp-02a-9a.md) freezes the directional comparison and [public manifest](../tests/review-manifest.json) before any candidate retrieval. Private source snapshots, drafts, judgments and results stay on device. The development replay checks reproducibility only. Independent collection, human verification, final authorization and any promotion decision remain separate gates.
+
 The [2027 independent evaluation proposal](2026-engineering-review.md#2027-independent-evaluation-protocol) specifies custody, bilingual human review, the paired A/B comparison and the rules for retiring exposed data. The provisional 36-prompt design represents 12 intents across six families. Sarah must approve the final sample, language-specific guardrails and resource budgets before anyone opens new evaluation results. No independent outcomes are recorded for 2026.
 
 December 31 · [MVP-02A-8](mvp-02a-8.md) compared passage-only, heading, neighboring paragraph and combined inputs under identical 02A-7 labels. Score only the returned target. The two runs are paired repeats of one development set. For independent testing, propose freezing A and B and approving language-specific regression limits before opening any fresh judgments. Keep all four development families out of that evaluation.
