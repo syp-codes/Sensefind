@@ -1,5 +1,7 @@
 # SenseFind
 
+**January 2, 2027 · MVP-02A-9B ready for pilot review.** The [worksheet guide](docs/mvp-02a-9b.md) covers synthetic practice and optional local drafts. First-time usability remains unverified.
+
 **January 1, 2027 · MVP-02A-9A prepared.** [Blind review instructions and frozen A/B protocol](docs/mvp-02a-9a.md) cover six local candidate families and 36 draft questions. Development replay reproduced the archived orders. Human judgments, rights clearance and permission to run the independent comparison remain pending. Production Semantic still uses A.
 
 **2026 closeout · Working local prototype.** The [engineering review](docs/2026-engineering-review.md) records the final regression checks, open risks and [proposed independent evaluation](docs/2026-engineering-review.md#2027-independent-evaluation-protocol). Exact is the default. Semantic uses passage-only embeddings and remains experimental. Independent human validation and release approval are outstanding.

@@ -1,5 +1,7 @@
 # MVP-02A-9A · Independent retrieval evaluation preparation
 
+**January 2 update.** Follow the [9B worksheet guide](mvp-02a-9b.md) for the current controls in manual steps 2–5. The original instructions below describe the January 1 build.
+
 **January 1, 2027 · SF-2027-01-01-v1 · Frozen for review.** Baseline `e82d299a8312234898b54454e1b0d5e35ee3422c`. Does heading context help a bilingual reader find direct evidence in five results? The [manifest](../tests/review-manifest.json) fixes the candidate digest, order and design. No candidate search, annotation by humans, threshold selection or production change occurred. There is no authority to promote B or release either variant.
 
 ## What is on this machine

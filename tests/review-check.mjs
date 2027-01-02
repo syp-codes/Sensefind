@@ -25,7 +25,7 @@ other.labels['orbit-1']=negative
 const [difference,agreement]=disagreements(review,other,[d])
 assert.deepEqual(difference.differing,[2])
 assert.ok(!difference.sameAnswer&&!difference.sameSpans&&agreement.sameAnswer&&agreement.sameSpans)
-for(const change of [{complete:false},{equivalent:false},{spans:[]},{spans:[{...span,end:4}]},{resolution:''}]){
+for(const change of [{complete:false},{answer:''},{notes:''},{equivalent:false},{spans:[]},{spans:[{...span,end:4}]},{resolution:''}]){
   const copy=structuredClone(review)
   Object.assign(copy.labels['orbit-1'],change)
   assert.throws(()=>validate(copy,[d],true))
@@ -42,26 +42,111 @@ console.log('PASS review completeness, span boundaries, equivalent evidence, abs
 
 d.units.push(['p','한😀글</script><img src=x>'])
 const check=`<script>
-const last=document.querySelector('article:last-child p')
-const sel=getSelection()
-sel.setBaseAndExtent(last.firstChild,1,last.firstChild,3)
-document.onselectionchange()
-el('fact').value='emoji'
-document.querySelector('article:last-child button').click()
-el('task').selectedIndex=1
-render()
-el('task').selectedIndex=0
-render()
-const saved=current.spans[0]
-if(saved.quote==='😀'&&saved.start===1&&saved.end===3&&!document.querySelector('img')&&
-  el('prompts').children.length===3&&el('marks').children.length===1)document.title='Review passed'
+function expect(ok,label){
+  if(!ok)throw Error(label)
+}
+function input(id,value){
+  el(id).value=value
+  el(id).dispatchEvent(new Event('input'))
+}
+function select(node,start,end){
+  getSelection().setBaseAndExtent(node,start,node,end)
+  document.onselectionchange()
+}
+;(async()=>{
+try{
+  window.confirm=()=>true
+  const practiceLine=document.querySelector('article p').firstChild
+  const start=practiceLine.data.indexOf('opens')
+  select(practiceLine,start,start+13)
+  expect(el('preview').textContent.includes('opens at noon'),'preview')
+  el('register').click()
+  input('answer','present')
+  input('notes','Time is explicit')
+  el('equivalent').click()
+  el('complete').click()
+  expect(el('feedback').textContent.startsWith('Practice complete'),'practice')
+  input('alias','one')
+  el('start').click()
+  expect(!current.spans.length&&!current.notes&&!localStorage.length,'isolation')
+  const last=document.querySelector('article:last-child p').firstChild
+  select(last,1,2)
+  expect(el('register').disabled,'split surrogate')
+  select(last,1,3)
+  el('lang').value='mixed'
+  el('register').click()
+  const saved=current.spans[0]
+  expect(saved.quote==='😀'&&saved.start===1&&saved.end===3&&saved.fact==='F1'&&
+    saved.lang==='mixed'&&saved.grade===2&&!document.querySelector('img'),'offsets')
+  expect(el('receipt').textContent.includes('Evidence added')&&el('register').disabled,'confirmation')
+  select(last,3,4)
+  el('fact').value='F1'
+  el('register').click()
+  expect(current.spans[1].fact==='F1','reuse')
+  el('grade').value='1'
+  el('grade').onchange()
+  expect(el('fact').options.length===1&&el('fact').value==='F2','grade isolation')
+  select(last,0,1)
+  el('register').click()
+  expect(current.spans[2].grade===1&&current.spans[2].fact==='F2','support')
+  el('auto').click()
+  input('answer','present')
+  input('notes','reason')
+  input('resolution','agreement')
+  el('equivalent').click()
+  el('complete').click()
+  expect(el('progress').textContent.includes('1 / 2'),'progress')
+  el('task').selectedIndex=1
+  render()
+  input('notes','pending')
+  const json=serialize()
+  let exported
+  URL.createObjectURL=blob=>{exported=blob;return 'blob:fixture'}
+  HTMLAnchorElement.prototype.click=function(){}
+  el('save').click()
+  const file=new File([exported],'review.json')
+  expect(await file.text()===json,'export bytes')
+  expect(localStorage.getItem(key())===json,'autosave')
+  el('auto').click()
+  input('notes','changed')
+  el('restore').click()
+  expect(serialize()===json,'resume')
+  const draftKey=key()
+  reviewer='two'
+  labels={}
+  render()
+  el('restore').click()
+  expect(el('status').textContent.includes('No local draft'),'alias isolation')
+  begin(json)
+  expect(!current.notes&&el('status').textContent.includes('Nothing loaded'),'foreign file')
+  el('auto').click()
+  el('clear').click()
+  expect(!localStorage.getItem(key())&&localStorage.getItem(draftKey)===json,'clear')
+  reviewer='one'
+  labels={}
+  await el('resume').onchange({target:{files:[file]}})
+  expect(serialize()===json,'JSON round trip')
+  el('task').selectedIndex=0
+  render()
+  expect(el('prompts').children.length===3&&el('marks').children.length===3,'intent')
+  input('answer','')
+  expect(el('progress').textContent.includes('0 / 2'),'not sure')
+  input('answer','absent')
+  expect(el('progress').textContent.includes('0 / 2'),'conflict')
+  const bad=JSON.parse(json)
+  bad.labels['orbit-1'].spans[0].end=2
+  begin(JSON.stringify(bad))
+  expect(current.answer==='absent'&&el('status').textContent.includes('Nothing loaded'),'bad import')
+  document.title='Review passed'
+}catch(error){document.title=error.message}
+})()
 </script>`
 mkdirSync('dist',{recursive:true})
 writeFileSync('dist/review-dev.html',worksheet([d],'dev').replace('</html>',()=>check+'</html>'))
 const html=execFileSync(process.env.CHROME||'C:/Program Files/Google/Chrome/Application/chrome.exe',
   ['--headless=new','--no-first-run','--disable-background-networking','--disable-sync',
-   '--user-data-dir='+resolve('tests/.chrome/review-'+Date.now()),'--dump-dom',
+   '--user-data-dir='+resolve('tests/.chrome/review-'+Date.now()),'--virtual-time-budget=3000','--dump-dom',
    pathToFileURL(resolve('dist/review-dev.html')).href],
   {encoding:'utf8',timeout:30000,windowsHide:true,stdio:['ignore','pipe','pipe']})
-assert.ok(html.includes('<title>Review passed</title>'))
-console.log('PASS offline Chrome worksheet, inert HTML, selection, UTF-16 and intent switching')
+assert.equal(html.match(/<title>(.*?)<\/title>/)?.[1],'Review passed')
+console.log('PASS Chrome practice, inert HTML, UTF-16, facts, progress, draft isolation and JSON resume')

@@ -1,5 +1,7 @@
 # Evaluation plan
 
+**January 2, 2027.** The [9B pilot](mvp-02a-9b.md) measures first-use completion and assistance separately from relevance judgments. Exclude practice from every retrieval metric and independent validation count.
+
 January 1, 2027 · [MVP-02A-9A protocol v1](mvp-02a-9a.md) freezes the directional comparison and [public manifest](../tests/review-manifest.json) before any candidate retrieval. Private source snapshots, drafts, judgments and results stay on device. The development replay checks reproducibility only. Independent collection, human verification, final authorization and any promotion decision remain separate gates.
 
 The [2027 independent evaluation proposal](2026-engineering-review.md#2027-independent-evaluation-protocol) specifies custody, bilingual human review, the paired A/B comparison and the rules for retiring exposed data. The provisional 36-prompt design represents 12 intents across six families. Sarah must approve the final sample, language-specific guardrails and resource budgets before anyone opens new evaluation results. No independent outcomes are recorded for 2026.

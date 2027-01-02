@@ -1,5 +1,7 @@
 # Product discovery
 
+**January 2, 2027.** The Product Owner reported that a reviewer needed help locating the answer field and registering evidence. The [worksheet pilot](mvp-02a-9b.md) tests whether a new reviewer can complete practice with only the on-page guidance.
+
 **2026 closeout.** Product Owner QA supplied concrete failure cases. No independent reader sessions or comparative task study are recorded. The [2027 priorities](2026-engineering-review.md#2027-product-priorities) propose testing whether bilingual readers verify complete evidence faster than with Ctrl+F. The initial segment, frequency of HTML tasks and demand for controls remain hypotheses.
 
 [EXP-02A scaling measurements](exp-02a.md) cover local synthetic retrieval only. Reader outcomes and backend selection remain open.

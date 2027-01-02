@@ -1,34 +1,67 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="en"><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <title>Evidence review</title>
 <style>
-body{font:16px/1.55 system-ui;margin:1rem auto;max-width:95%;color:#172339}
-main{display:grid;grid-template-columns:minmax(20rem,2fr) 3fr;gap:2rem}
-section{height:79vh;overflow:auto;padding:0 1rem}
-button,select,input,textarea{font:inherit;margin:.3rem;padding:.3rem}
-textarea{display:block;width:92%}p,li,summary{overflow-wrap:anywhere}
-article{padding:.4rem;border-bottom:1px solid #ccc}strong,small{color:#27538c}
-@media(max-width:800px){main{display:block}section{height:auto}}
+body{font:16px/1.5 system-ui;margin:1rem auto;width:96%;color:#172339}
+main{display:grid;grid-template-columns:minmax(24rem,2fr) 3fr;gap:1rem}
+section{height:74vh;overflow:auto;padding:0 1rem;border:1px solid #ccd6df;border-radius:.6rem}
+button,select,input,textarea{font:inherit;margin:.25rem;padding:.35rem;max-width:100%;box-sizing:border-box}
+button{cursor:pointer;border:1px solid #27538c;background:white;color:#174980;border-radius:.35rem}
+.primary{background:#174980;color:white}button:disabled{opacity:.5;cursor:default}
+textarea{display:block;width:96%}p,li,summary,div{overflow-wrap:anywhere}
+article{padding:.4rem;border-bottom:1px solid #ccc}strong,small,h3{color:#27538c}
+aside,#preview{background:#edf5ff;padding:.7rem;border-radius:.4rem}
+#preview,li{white-space:pre-wrap} [role=status]{color:#116451;font-weight:600}
+h1,h3,p{margin:.6rem 0}
+@media(max-width:850px){main{display:block}section{height:auto}#source{max-height:55vh}}
 </style>
+<body spellcheck="false">
 <h1>Evidence review</h1>
+<aside id="practice"><b>Practice only · synthetic · never saved</b>
+Find the opening time. Select “opens at noon” in P0, keep grade 2 and English, then click Add Evidence.
+Complete the numbered steps below. You can retry freely.
+</aside>
+<div id="setup">
 <label>Reviewer alias <input id="alias" autocomplete="off"></label>
-<button id="save">Export local JSON</button>
-<label>Resume your file <input type="file" id="resume" accept=".json"></label>
-<main><section aria-label="Judgments">
+<button id="start">Start real review</button>
+<button id="restore">Resume local draft</button>
+<label>Resume JSON <input type="file" id="resume" accept=".json"></label>
+<button id="clear">Clear local draft</button>
+<div id="tools" hidden>
+<button id="save" class="primary">Export local JSON</button>
+<label><input type="checkbox" id="auto">Autosave on this device</label>
+Reload to change reviewer. Export before leaving. Use a private offline profile.
+</div>
+<div role="status" id="status"></div>
+</div>
+<div id="navigation" hidden>
 <label>Intent <select id="task"></select></label>
+<span id="progress" aria-live="polite"></span>
+</div>
+<main><section aria-label="Judgments">
+<h3>1. Compare the questions</h3>
 <div id="prompts"></div>
-<label><input type="checkbox" id="equivalent">All three questions ask the same thing naturally.</label>
-<p><label>Answerability <select id="answer"><option value="">Undecided</option><option value="present">Answerable</option><option value="absent">Unanswerable</option></select></label></p>
-<p>Highlight a minimal span in any source block, then choose Add below that block. Use the same fact ID for equivalent evidence. Record separate facts separately.</p>
-<label>Grade <select id="grade"><option value="2">2 Direct evidence</option><option value="1">1 Supporting context</option></select></label>
-<label>Evidence language <select id="lang"><option>en</option><option>ko</option><option>mixed</option></select></label>
-<label>Fact ID <input id="fact" size="8"></label>
+<label><input type="checkbox" id="equivalent">All three ask the same thing naturally.</label>
+<h3>2. Read every source block and answer here</h3>
+<label>Is there enough evidence?
+<select id="answer"><option value="">Not sure</option><option value="present">Yes, sufficient evidence exists</option><option value="absent">No, sufficient evidence was not found</option></select></label>
+<h3>3. Register each piece of evidence</h3>
+<p>Select the shortest useful text in one source block, including essential qualifiers. Check the preview, then click <b>Add Evidence</b>. Skip if nothing is relevant.</p>
+<div id="preview" aria-live="polite"></div>
+<label>Grade <select id="grade"><option value="2">2 · Direct answer</option><option value="1">1 · Supporting context only</option></select></label>
+<label>Language <select id="lang"><option value="en">English</option><option value="ko">Korean</option><option value="mixed">Mixed</option></select></label>
+<p>Reuse an ID only for another passage stating the same fact at this grade.</p>
+<label>Fact <select id="fact"></select></label>
+<button id="register" class="primary" disabled>Add Evidence</button>
+<div id="receipt" role="status"></div>
 <ol id="marks"></ol>
-<label>Notes, absence rationale, ambiguity or missing source material<textarea id="notes"></textarea></label>
+<h3>4. Explain and confirm</h3>
+<label>Required notes · Explain your answer, how you checked absence or what remains unclear.<textarea id="notes"></textarea></label>
 <label><input type="checkbox" id="complete">I read all blocks. All unmarked text is grade 0 (irrelevant).</label>
-<label>Adjudicator only — disagreement and resolution<textarea id="resolution"></textarea></label>
-<p>Export before leaving. There is no autosave. Keep files on this device.</p>
+<p id="missing" aria-live="polite"></p>
+<div id="feedback" role="status"></div>
+<details id="adjudication"><summary>Adjudicator only</summary><label>Disagreement and resolution<textarea id="resolution"></textarea></label></details>
 </section>
 <section id="source" aria-label="Complete scoped source" tabindex="0"></section></main>
 <script>
@@ -40,75 +73,230 @@ function add(parent,tag,text){
   parent.append(node)
   return node
 }
-let labels={}, current
-for(const d of docs)for(const [i] of d.tasks.entries()){
+const sample={id:'Practice',units:[['p','The garden 🌿 opens at noon.']],
+  tasks:[['When does the garden open?','정원은 언제 문을 여나요?','정원 opening time은 언제인가요?']]}
+const tasks=new Map()
+for(const d of docs)for(const [i,questions] of d.tasks.entries()){
   const id=d.id+'-'+(i+1)
+  tasks.set(id,{d,questions})
   add(el('task'),'option',id).value=id
 }
+const blank=()=>({spans:[],notes:'',answer:'',complete:false,equivalent:false,resolution:''})
+let labels={},current,pending,reviewer='',lastDraft=null
+const message=text=>el('status').textContent=text
+function missing(a){
+  const gaps=[]
+  if(!a.equivalent)gaps.push('check question equivalence or explain the issue')
+  if(!a.answer)gaps.push('decide Yes or No')
+  const direct=a.spans.some(s=>s.grade===2)
+  if(a.answer==='present'&&!direct)gaps.push('add direct evidence')
+  if(a.answer==='absent'&&direct)gaps.push('resolve direct evidence conflicting with No')
+  if(!a.notes.trim())gaps.push('add notes')
+  if(!a.complete)gaps.push('confirm full reading')
+  return gaps
+}
+function update(){
+  const gaps=missing(current)
+  el('missing').textContent=gaps.length?'Still needed · '+gaps.join(' · '):'Reviewer fields complete'
+  if(!reviewer){
+    const ok=current.spans.length===1&&current.spans[0].quote==='opens at noon'&&
+      current.spans[0].grade===2&&current.spans[0].lang==='en'
+    el('feedback').textContent=!ok?'Add exactly one matching passage. Remove any mistakes.':
+      current.answer!=='present'?'The passage gives the time. Choose Yes.':
+      gaps.length?'Next · '+gaps.join(' · '):'Practice complete. Enter your alias above and start real review when ready.'
+    return
+  }
+  const remaining=[...tasks.keys()].filter(id=>!labels[id]||missing(labels[id]).length)
+  el('progress').textContent=(tasks.size-remaining.length)+' / '+tasks.size+' reviewer judgments complete · Incomplete: '+(remaining.join(', ')||'none')
+}
+function changed(){
+  update()
+  if(el('auto').checked)persist()
+}
+function facts(){
+  const list=el('fact')
+  list.replaceChildren()
+  const ids=new Set(current.spans.map(s=>s.fact))
+  let n=1
+  while(ids.has('F'+n))n++
+  add(list,'option','New fact · F'+n).value='F'+n
+  const seen=new Set()
+  for(const s of current.spans)if(s.grade===Number(el('grade').value)&&!seen.has(s.fact)){
+    seen.add(s.fact)
+    add(list,'option','Reuse '+s.fact+' · '+s.quote.slice(0,45)).value=s.fact
+  }
+}
+el('grade').onchange=facts
+const describe=s=>'P'+s.unit+' ['+s.start+', '+s.end+') · '+s.quote
+function preview(span){
+  pending=span
+  el('register').disabled=!span
+  el('preview').textContent=span?'Selected · UTF-16 '+describe(span):'Select text within one block to preview it here.'
+}
 function showMarks(){
+  facts()
   el('marks').replaceChildren()
   current.spans.forEach((s,i)=>{
-    const li=add(el('marks'),'li','P'+s.unit+' ['+s.start+', '+s.end+') · '+s.lang+' · grade '+s.grade+' · '+s.fact+' — '+s.quote)
-    add(li,'button','Remove').onclick=()=>{current.spans.splice(i,1);current.complete=false;el('complete').checked=false;showMarks()}
+    const li=add(el('marks'),'li',s.fact+' · grade '+s.grade+' · '+s.lang+' · '+describe(s))
+    add(li,'button','Remove').onclick=()=>{
+      current.spans.splice(i,1)
+      editMarks('Removed '+s.fact+' from P'+s.unit)
+    }
   })
+}
+function editMarks(text){
+  current.complete=el('complete').checked=false
+  el('receipt').textContent=text
+  showMarks()
+  changed()
+}
+el('register').onclick=()=>{
+  if(!pending)return
+  const fact=el('fact').value
+  current.spans.push({...pending,grade:Number(el('grade').value),lang:el('lang').value,fact})
+  editMarks('Evidence added · '+fact+' from P'+pending.unit+' · '+current.spans.length+' listed in this intent')
+  preview(null)
+  getSelection().removeAllRanges()
 }
 function render(){
   const id=el('task').value
-  const [family,index]=id.split('-')
-  const d=docs.find(x=>x.id===family)
-  current=labels[id]??={spans:[],notes:'',answer:'',complete:false,equivalent:false,resolution:''}
+  const {d,questions}=reviewer?tasks.get(id):{d:sample,questions:sample.tasks[0]}
+  current=reviewer?(labels[id]??=blank()):blank()
   for(const key of ['answer','notes','resolution','complete','equivalent']){
     const field=el(key),prop=field.type==='checkbox'?'checked':'value'
     field[prop]=current[key]
-    field.oninput=()=>current[key]=field[prop]
+    field.oninput=()=>{
+      current[key]=field[prop]
+      changed()
+    }
   }
+  el('grade').value='2'
+  el('lang').value='en'
+  el('receipt').textContent=''
+  el('feedback').textContent=''
+  el('adjudication').hidden=!reviewer
+  preview(null)
   el('prompts').replaceChildren()
-  d.tasks[index-1].forEach((q,i)=>add(el('prompts'),'p',id+'-'+['en','ko','mixed'][i]+' · '+q))
+  questions.forEach((q,i)=>add(el('prompts'),'p',['EN','KO','Mixed'][i]+' · '+q))
   const root=el('source')
   root.replaceChildren()
-  add(root,'h2',family+' · '+d.units.length+' source blocks')
-  add(root,'p',d.attribution+' · '+d.captured+' · Normalized headings and prose only')
-  for(const s of d.sources)add(root,'p',s.url+' · SHA-256 '+s.revision)
-  let range
-  document.onselectionchange=()=>{
-    const selection=getSelection()
-    if(selection.rangeCount&&!selection.isCollapsed&&root.contains(selection.anchorNode))
-      range=selection.getRangeAt(0).cloneRange()
+  add(root,'h2',d.id+' · Source blocks ('+d.units.length+')')
+  if(reviewer){
+    add(root,'p',d.attribution+' · '+d.captured+' · Normalized headings and prose only')
+    for(const s of d.sources)add(root,'p',s.url+' · SHA-256 '+s.revision)
   }
-  d.units.forEach(([tag,text],unit)=>{
+  const lines=d.units.map(([tag,text],unit)=>{
     const box=add(root,'article','')
     add(box,'small','P'+unit+' · '+tag)
-    const line=add(box,tag==='p'?'p':'strong',text)
-    const button=add(box,'button','Add P'+unit)
-    button.onclick=()=>{
-      const fact=el('fact').value.trim()
-      if(!fact||!range||range.startContainer!==line.firstChild||range.endContainer!==line.firstChild||!range.toString().trim())
-        return alert('Enter a fact ID and select text inside this block.')
-      current.spans.push({unit,start:range.startOffset,end:range.endOffset,quote:range.toString(),
-        grade:Number(el('grade').value),lang:el('lang').value,fact})
-      current.complete=el('complete').checked=false
-      showMarks()
-    }
+    return add(box,tag==='p'?'p':'strong',text).firstChild
   })
+  document.onselectionchange=()=>{
+    const selection=getSelection()
+    if(!selection.rangeCount)return
+    const range=selection.getRangeAt(0)
+    if(!root.contains(range.startContainer)&&!root.contains(range.endContainer))return
+    const unit=lines.indexOf(range.startContainer)
+    const start=range.startOffset,end=range.endOffset
+    const quote=range.toString()
+    preview(unit>=0&&range.startContainer===range.endContainer&&quote.trim()&&quote.isWellFormed()
+      ?{unit,start,end,quote}:null)
+  }
   showMarks()
-  root.scrollTop=0
+  update()
+  root.scrollTop=el('prompts').parentNode.scrollTop=0
 }
 el('task').onchange=render
+const alias=()=>reviewer||el('alias').value.trim()
+const key=()=>JSON.stringify(['sensefind-review',dataset,alias()])
+const serialize=()=>JSON.stringify({dataset,labels,reviewer})
+function persist(){
+  if(!reviewer)return
+  try{
+    if(localStorage.getItem(key())!==lastDraft){
+      el('auto').checked=false
+      return message('Autosave off. A draft exists or changed. Export first, then resume or clear it.')
+    }
+    const data=serialize()
+    localStorage.setItem(key(),data)
+    lastDraft=data
+    message('Local draft saved for '+reviewer)
+  }catch{
+    el('auto').checked=false
+    message('Local storage unavailable. Export JSON before leaving.')
+  }
+}
+el('auto').onchange=()=>el('auto').checked?persist():message('Autosave off. Existing drafts remain on this device.')
+el('clear').onclick=()=>{
+  if(!alias())return message('Enter your alias first.')
+  if(!confirm('Clear the stored draft for '+alias()+'? Open judgments will remain.'))return
+  try{
+    localStorage.removeItem(key())
+    lastDraft=null
+    el('auto').checked=false
+    message('Stored draft cleared. Autosave off.')
+  }catch{message('Could not clear local storage.')}
+}
+function validLabel(id,a){
+  const task=tasks.get(id)
+  if(!task||!a||!['present','absent',''].includes(a.answer)||
+    typeof a.complete!=='boolean'||typeof a.equivalent!=='boolean'||
+    typeof a.notes!=='string'||typeof a.resolution!=='string'||!Array.isArray(a.spans))return false
+  const grades=new Map()
+  return a.spans.every(s=>{
+    if(!s||![s.unit,s.start,s.end].every(Number.isInteger))return false
+    const text=task.d.units[s.unit]?.[1]
+    if(!text||s.start<0||s.start>=s.end||s.end>text.length||text.slice(s.start,s.end)!==s.quote||
+      !s.quote.trim()||!s.quote.isWellFormed()||![1,2].includes(s.grade)||
+      !['en','ko','mixed'].includes(s.lang)||typeof s.fact!=='string'||!s.fact.trim()||
+      (grades.has(s.fact)&&grades.get(s.fact)!==s.grade))return false
+    grades.set(s.fact,s.grade)
+    return true
+  })
+}
+function begin(data,stored=false){
+  if(!alias())return message('Enter your reviewer alias first.')
+  let next={}
+  if(data!==undefined){
+    const r=JSON.parse(data)
+    if(r?.dataset!==dataset||r.reviewer?.trim()!==alias()||!r.labels||
+      typeof r.labels!=='object'||Array.isArray(r.labels)||
+      !Object.entries(r.labels).every(([id,a])=>validLabel(id,a)))
+      return message('Check reviewer alias, document revision and judgment format. Nothing loaded.')
+    next=r.labels
+  }
+  if(reviewer&&!confirm('Replace open judgments? Export first to keep them.'))return
+  reviewer=alias()
+  labels=next
+  lastDraft=stored?data:null
+  el('auto').checked=false
+  el('alias').disabled=el('start').hidden=el('practice').hidden=true
+  el('navigation').hidden=el('tools').hidden=false
+  render()
+  message((data===undefined?'Started':'Resumed')+' · '+reviewer+' · Autosave off')
+}
+el('start').onclick=()=>begin()
+el('restore').onclick=()=>{
+  if(!alias())return message('Enter your alias first.')
+  try{
+    const data=localStorage.getItem(key())
+    if(data===null)return message('No local draft for this alias and revision.')
+    begin(data,true)
+  }catch{message('Cannot read local draft. Try your JSON export.')}
+}
+el('resume').onchange=async e=>{
+  const file=e.target.files[0]
+  e.target.value=''
+  if(!file)return
+  try{begin(await file.text())}catch{message('Could not read review JSON.')}
+}
 el('save').onclick=()=>{
-  const data={dataset,labels,reviewer:el('alias').value}
+  if(!reviewer)return
   const a=document.createElement('a')
-  a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}))
+  a.href=URL.createObjectURL(new Blob([serialize()],{type:'application/json'}))
   a.download='review.json'
   a.click()
   setTimeout(()=>URL.revokeObjectURL(a.href),1000)
-}
-el('resume').onchange=async e=>{
-  const r=JSON.parse(await e.target.files[0].text())
-  if(r.dataset!==dataset)return alert('Wrong document revision')
-  if(!confirm('Replace current judgments with the selected file?'))return
-  labels=r.labels
-  el('alias').value=r.reviewer
-  render()
+  message('Export requested. Check your local download. Incomplete work is a draft only.')
 }
 render()
-</script></html>
+</script></body></html>
